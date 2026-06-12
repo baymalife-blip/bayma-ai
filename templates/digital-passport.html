@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>{{FULLNAME}} — Digital AI Passport</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+  :root{
+    --bg0:#030712; --bg1:#0a1220;
+    --cyan:#22d3ee; --cyan-soft:rgba(56,189,248,0.3); --cyan-dim:rgba(56,189,248,0.12);
+    --blue:#3b82f6; --gold:#f5b942; --red:#ff4d4d;
+    --white:#e8f6ff; --muted:#5b7a8c;
+    --glow:0 0 14px rgba(34,211,238,0.55);
+    --glow-gold:0 0 14px rgba(245,185,66,0.5);
+    --mono:'Share Tech Mono', ui-monospace, monospace;
+    --display:'Orbitron', sans-serif;
+    --ui:'Rajdhani', sans-serif;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    font-family:var(--mono);
+    background:radial-gradient(1200px 800px at 70% -10%, #0d1a2b 0%, var(--bg1) 40%, var(--bg0) 100%);
+    color:var(--white); min-height:100vh; overflow-x:hidden; letter-spacing:.4px;
+  }
+  ::selection{background:rgba(34,211,238,.3);color:#fff}
+
+  /* ---------- Background layers ---------- */
+  .grid-bg{position:fixed; inset:0; z-index:0; pointer-events:none;
+    background-image:linear-gradient(rgba(56,189,248,.06) 1px, transparent 1px),linear-gradient(90deg, rgba(56,189,248,.06) 1px, transparent 1px);
+    background-size:46px 46px;
+    mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 80%);
+    -webkit-mask-image:radial-gradient(circle at 50% 30%, #000 0%, transparent 80%);}
+  #particles{position:fixed; inset:0; z-index:0; pointer-events:none}
+  .scanlines{position:fixed; inset:0; z-index:60; pointer-events:none; opacity:.5;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,0) 0px, rgba(0,0,0,0) 2px, rgba(0,10,20,.35) 3px, rgba(0,0,0,0) 4px);}
+  .scanbar{position:fixed; left:0; right:0; height:140px; z-index:61; pointer-events:none;
+    background:linear-gradient(180deg, transparent, rgba(34,211,238,.06) 50%, transparent); animation:scan 7s linear infinite;}
+  @keyframes scan{0%{top:-140px}100%{top:100%}}
+  .vignette{position:fixed;inset:0;z-index:59;pointer-events:none;box-shadow:inset 0 0 240px rgba(0,0,0,.85)}
+  /* ---- Spaceships + AI robots layer ---- */
+  .ships{position:fixed; inset:0; z-index:1; pointer-events:none; overflow:hidden}
+  .flyer{position:absolute; will-change:transform; opacity:0}
+  .flyer svg{display:block; overflow:visible}
+  .bob{animation:bob 3.2s ease-in-out infinite}
+  @keyframes bob{50%{transform:translateY(10px)}}
+  .spin-slow{transform-origin:center; animation:spin 8s linear infinite}
+  .thruster{animation:flicker .25s steps(2) infinite}
+  @keyframes flicker{50%{opacity:.45}}
+  .eye{animation:eyeblink 2.4s ease-in-out infinite}
+  @keyframes eyeblink{45%,55%{opacity:1}50%{opacity:.25}}
+  .reticle{position:fixed;inset:0;z-index:58;pointer-events:none;opacity:.5}
+  .reticle span{position:absolute;width:30px;height:30px;border:1px solid var(--cyan-soft)}
+  .reticle .tl{top:16px;left:16px;border-right:0;border-bottom:0}
+  .reticle .tr{top:16px;right:16px;border-left:0;border-bottom:0}
+  .reticle .bl{bottom:16px;left:16px;border-right:0;border-top:0}
+  .reticle .br{bottom:16px;right:16px;border-left:0;border-top:0}
+
+  /* ---------- Boot ---------- */
+  #boot{position:fixed; inset:0; z-index:200; background:var(--bg0); display:flex; align-items:center; justify-content:center; transition:opacity .8s ease, visibility .8s;}
+  #boot.done{opacity:0; visibility:hidden}
+  .boot-inner{width:min(640px,90vw); padding:0 22px}
+  .boot-line{color:var(--cyan); font-size:14px; line-height:2; text-shadow:var(--glow); white-space:pre-wrap}
+  .boot-line .ok{color:#4ade80}
+  .boot-bar{height:3px;margin-top:18px;background:rgba(34,211,238,.15);border-radius:4px;overflow:hidden}
+  .boot-bar span{display:block;height:100%;width:0;background:var(--cyan);box-shadow:var(--glow)}
+  .cursor::after{content:'▋';margin-left:2px;animation:blink 1s steps(2) infinite;color:var(--cyan)}
+  @keyframes blink{50%{opacity:0}}
+
+  /* ---------- Layout ---------- */
+  .wrap{position:relative; z-index:2; max-width:1180px; margin:0 auto; padding:0 20px}
+  section{padding:64px 0; position:relative}
+  .sec-tag{font-family:var(--mono); color:var(--cyan); font-size:12px; letter-spacing:3px; text-shadow:var(--glow); margin-bottom:6px; opacity:.9}
+  .sec-title{font-family:var(--display); font-weight:700; font-size:clamp(20px,3.4vw,30px); letter-spacing:2px; margin-bottom:26px; color:#fff}
+  .sec-title small{color:var(--muted); font-family:var(--mono); font-size:12px; letter-spacing:2px; display:block; margin-top:4px; font-weight:400}
+
+  /* ---------- Panel ---------- */
+  .panel{position:relative; background:linear-gradient(160deg, rgba(13,27,42,.86), rgba(6,14,24,.76));
+    border:1px solid var(--cyan-soft); border-radius:6px; padding:22px;
+    box-shadow:inset 0 0 30px rgba(34,211,238,.04);
+    transition:transform .35s ease, box-shadow .35s ease, border-color .35s ease;}
+  .panel::before,.panel::after{content:''; position:absolute; width:16px; height:16px; pointer-events:none; border:2px solid var(--cyan); filter:drop-shadow(0 0 4px var(--cyan)); transition:.3s;}
+  .panel::before{top:-1px;left:-1px;border-right:0;border-bottom:0}
+  .panel::after{bottom:-1px;right:-1px;border-left:0;border-top:0}
+  .panel .br-tr,.panel .br-bl{position:absolute;width:16px;height:16px;border:2px solid var(--cyan);filter:drop-shadow(0 0 4px var(--cyan));pointer-events:none;transition:.3s}
+  .panel .br-tr{top:-1px;right:-1px;border-left:0;border-bottom:0}
+  .panel .br-bl{bottom:-1px;left:-1px;border-right:0;border-top:0}
+  .panel:hover{transform:translateY(-5px); border-color:var(--cyan); box-shadow:0 14px 40px rgba(2,8,18,.7), inset 0 0 40px rgba(34,211,238,.08)}
+  .panel:hover::before{top:-5px;left:-5px}.panel:hover::after{bottom:-5px;right:-5px}
+  .panel:hover .br-tr{top:-5px;right:-5px}.panel:hover .br-bl{bottom:-5px;left:-5px}
+  .panel.gold{border-color:rgba(245,185,66,.35)}
+  .panel.gold::before,.panel.gold::after,.panel.gold .br-tr,.panel.gold .br-bl{border-color:var(--gold);filter:drop-shadow(0 0 4px var(--gold))}
+
+  .reveal{opacity:0; transform:translateY(26px); filter:blur(6px)}
+  .reveal.in{opacity:1; transform:none; filter:none; transition:opacity .6s, transform .6s, filter .6s}
+  .reveal.glitch.in{animation:glitch .5s steps(2) 1}
+  @keyframes glitch{0%{clip-path:inset(0 0 80% 0);transform:translate(-4px,0)}20%{clip-path:inset(60% 0 0 0);transform:translate(4px,0)}40%{clip-path:inset(20% 0 40% 0);transform:translate(-3px,0)}60%{clip-path:none;transform:translate(2px,0)}100%{transform:none}}
+
+  /* ---------- Arc reactor ---------- */
+  .reactor{position:relative;width:64px;height:64px;flex:0 0 auto}
+  .reactor .r{position:absolute;inset:0;border-radius:50%;border:2px solid var(--cyan);box-shadow:0 0 18px var(--cyan),inset 0 0 14px var(--cyan)}
+  .reactor .r2{inset:10px;border-color:var(--gold);box-shadow:0 0 14px var(--gold),inset 0 0 10px var(--gold);animation:spin 5s linear infinite}
+  .reactor .r3{inset:22px;border-style:dashed;border-color:#fff;animation:spin 3s linear infinite reverse}
+  .reactor .core{position:absolute;inset:27px;border-radius:50%;background:radial-gradient(circle,#eafdff,var(--cyan));box-shadow:0 0 22px var(--cyan);animation:throb 2s ease-in-out infinite}
+  @keyframes throb{50%{transform:scale(.82);opacity:.8}}
+  @keyframes spin{to{transform:rotate(360deg)}}
+
+  /* ---------- JARVIS ---------- */
+  .jarvis{display:flex;gap:18px;align-items:center;margin-top:18px}
+  .jarvis .wave{flex:1}
+  .jarvis .jtext{font-size:13px;line-height:1.7;color:var(--white);min-height:60px}
+  .jarvis .jtext .lbl{color:var(--gold);text-shadow:var(--glow-gold);letter-spacing:2px}
+
+  /* ---------- Hero / Identity ---------- */
+  .hero{min-height:100vh; display:flex; flex-direction:column; justify-content:center; padding-top:84px}
+  .era{display:inline-flex;align-items:center;gap:10px;font-family:var(--display);letter-spacing:4px;color:var(--gold);font-size:12px;text-shadow:var(--glow-gold);margin-bottom:14px;border:1px solid rgba(245,185,66,.3);padding:6px 14px;border-radius:30px}
+  .id-grid{display:grid; grid-template-columns:300px 1fr; gap:34px; align-items:center}
+  .photo-ring{position:relative; width:240px; height:240px; margin:0 auto}
+  .photo-ring .ring{position:absolute; inset:0; border-radius:50%; border:2px dashed var(--cyan-soft); animation:spin 14s linear infinite}
+  .photo-ring .ring.r2{inset:14px; border-style:solid; border-color:transparent; border-top-color:var(--cyan); border-right-color:var(--cyan); animation:spin 6s linear infinite reverse; filter:drop-shadow(0 0 6px var(--cyan))}
+  .photo-ring .ring.r3{inset:-12px;border-style:solid;border-color:transparent;border-bottom-color:var(--gold);animation:spin 9s linear infinite;filter:drop-shadow(0 0 6px var(--gold))}
+  .photo{position:absolute; inset:30px; border-radius:50%; overflow:hidden; background:radial-gradient(circle at 50% 35%, #14344a, #061018); display:flex;align-items:center;justify-content:center; border:1px solid var(--cyan-soft); box-shadow:inset 0 0 30px rgba(34,211,238,.2)}
+  .photo svg{width:70%;height:70%;opacity:.85}
+  .photo-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;filter:contrast(1.05) saturate(.9) brightness(1.02)}
+  .photo .scan-sweep{position:absolute;left:0;right:0;height:34%;z-index:2;background:linear-gradient(180deg, rgba(34,211,238,.35), transparent);animation:sweep 3s ease-in-out infinite}
+  @keyframes sweep{0%,100%{top:-34%}50%{top:100%}}
+  .id-name{font-family:var(--display); font-weight:900; font-size:clamp(38px,8vw,76px); line-height:1; letter-spacing:4px;
+    background:linear-gradient(180deg,#fff,#8fd9ee); -webkit-background-clip:text; background-clip:text; color:transparent;
+    text-shadow:0 0 30px rgba(34,211,238,.35); filter:drop-shadow(0 0 12px rgba(34,211,238,.25))}
+  .id-full{font-family:var(--ui);font-weight:600;color:var(--cyan);letter-spacing:3px;font-size:clamp(15px,2.4vw,20px);margin-top:6px;text-shadow:var(--glow)}
+  .id-sub{font-family:var(--display); color:var(--gold); letter-spacing:5px; font-size:13px; margin-top:10px; text-shadow:var(--glow-gold)}
+  .id-slogan{margin-top:16px;font-family:var(--ui);font-weight:500;color:var(--white);font-size:15px;letter-spacing:.5px;max-width:460px;line-height:1.55;opacity:.92;border-left:2px solid var(--gold);padding-left:13px}
+  .id-slogan b{color:var(--cyan)}
+  /* AI speaks */
+  .aispeak{text-align:center;max-width:840px;margin:0 auto;padding:48px 26px}
+  .aispeak .eq{display:flex;gap:5px;justify-content:center;align-items:flex-end;height:48px;margin-bottom:30px}
+  .aispeak .eq i{width:5px;height:8px;background:linear-gradient(var(--cyan),var(--blue));border-radius:3px;box-shadow:0 0 10px var(--cyan);animation:eq 1s ease-in-out infinite}
+  @keyframes eq{0%,100%{height:8px}50%{height:44px}}
+  .aispeak .voice{font-family:var(--ui);font-weight:600;font-size:clamp(19px,3.2vw,31px);line-height:1.5;color:#fff;min-height:230px;letter-spacing:.4px}
+  .aispeak .voice b{color:var(--cyan);text-shadow:var(--glow)}
+  .aispeak .voice .gd{color:var(--gold);text-shadow:var(--glow-gold)}
+  .aispeak .sign{margin-top:26px;font-family:var(--display);letter-spacing:3px;color:var(--gold);font-size:13px;text-shadow:var(--glow-gold)}
+  /* CTA */
+  .cta{text-align:center;max-width:740px;margin:0 auto;padding:42px 26px}
+  .cta .sec-tag{text-align:center}
+  .cta h3{font-family:var(--display);font-weight:900;font-size:clamp(26px,4.6vw,42px);letter-spacing:2px;background:linear-gradient(180deg,#fff,#8fd9ee);-webkit-background-clip:text;background-clip:text;color:transparent;margin:6px 0 18px;filter:drop-shadow(0 0 14px rgba(34,211,238,.3))}
+  .cta p{color:var(--muted);font-size:15px;line-height:1.7;letter-spacing:.4px;margin-bottom:8px}
+  .cta p b{color:var(--cyan)}
+  .cta .btn{display:inline-flex;align-items:center;gap:10px;margin-top:26px;padding:16px 36px;border:1px solid var(--cyan);border-radius:40px;color:#031018;background:linear-gradient(90deg,var(--cyan),#7fe9ff);font-family:var(--display);font-weight:700;letter-spacing:2px;font-size:14px;text-decoration:none;box-shadow:0 0 26px rgba(34,211,238,.5);transition:.25s}
+  .cta .btn:hover{transform:translateY(-3px);box-shadow:0 0 44px rgba(34,211,238,.85)}
+  .cta .csub{margin-top:18px;font-size:12px;color:var(--muted);letter-spacing:2px}
+  .id-rows{margin-top:20px; display:grid; gap:8px; max-width:460px}
+  .id-row{display:flex; justify-content:space-between; gap:14px; font-size:13px; border-bottom:1px dashed rgba(56,189,248,.15); padding-bottom:6px}
+  .id-row span{color:var(--muted); letter-spacing:1px}
+  .id-row b{color:var(--white); font-weight:400; text-align:right}
+  .badge{display:inline-flex; align-items:center; gap:8px; margin-top:18px; padding:8px 14px; border:1px solid #21c47a55; border-radius:30px; color:#4ade80; font-size:12px; letter-spacing:2px; background:rgba(33,196,122,.07)}
+  .badge i{width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80;animation:pulse 1.4s infinite}
+  @keyframes pulse{50%{opacity:.3;transform:scale(.7)}}
+  .scroll-hint{margin-top:40px; color:var(--muted); font-size:12px; letter-spacing:3px; text-align:center; animation:floaty 2.4s ease-in-out infinite}
+  @keyframes floaty{50%{transform:translateY(8px)}}
+
+  /* ---------- Planetary / Globe + AI hand ---------- */
+  .planet-stage{position:relative; display:flex; flex-direction:column; align-items:center; padding:10px 0 0}
+  #globe{position:relative; width:min(440px,82vw); height:min(440px,82vw); z-index:3}
+  #globe canvas{display:block}
+  /* CSS fallback globe (shown only if WebGL/THREE unavailable) */
+  .globe-css{position:absolute; inset:8%; border-radius:50%; display:none;
+    background:
+      radial-gradient(circle at 35% 30%, rgba(34,211,238,.25), transparent 60%),
+      repeating-linear-gradient(0deg, transparent 0 16px, rgba(34,211,238,.18) 16px 17px),
+      radial-gradient(circle at 50% 50%, #06283a, #020a12);
+    box-shadow:inset 0 0 50px rgba(34,211,238,.4), 0 0 60px rgba(34,211,238,.25);
+    border:1px solid var(--cyan-soft); overflow:hidden}
+  .globe-css::before{content:'';position:absolute;inset:0;border-radius:50%;
+    background:repeating-linear-gradient(90deg, transparent 0 24px, rgba(34,211,238,.16) 24px 25px);
+    animation:spinflat 16s linear infinite}
+  @keyframes spinflat{to{background-position:600px 0}}
+  .globe-glow{position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 90px rgba(34,211,238,.3)}
+  .ai-hand{position:relative; width:min(560px,96vw); margin-top:-60px; filter:drop-shadow(0 0 10px rgba(34,211,238,.4)); z-index:2}
+  .planet-cap{margin-top:18px;text-align:center;color:var(--muted);font-size:12px;letter-spacing:2px;max-width:560px}
+  .planet-cap b{color:var(--cyan)}
+  /* orbit system — global companies around the globe */
+  .orbit-system{position:relative;width:min(640px,96vw);height:min(640px,96vw);margin:0 auto;display:flex;align-items:center;justify-content:center}
+  .orbit-system #globe{width:52%;height:52%}
+  .orbit-ring{position:absolute;border-radius:50%;pointer-events:none}
+  .orbit-ring.inner{width:66%;height:66%;border:1px dashed rgba(245,185,66,.30);animation:spin 30s linear infinite}
+  .orbit-ring.mid{width:84%;height:84%;border:1px dashed rgba(56,189,248,.20);animation:spin 50s linear infinite reverse}
+  .orbit-ring.outer{width:99%;height:99%;border:1px dashed rgba(56,189,248,.16);animation:spin 80s linear infinite}
+  .orbit-ring::after{content:'';position:absolute;top:-3px;left:50%;width:5px;height:5px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);transform:translateX(-50%)}
+  .orbit-ring.inner::after{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+  .orbit-nodes{position:absolute;inset:0;pointer-events:none}
+  .cnode{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;white-space:nowrap;animation:floaty 4s ease-in-out infinite}
+  .cnode .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan);flex:0 0 auto}
+  .cnode .nm{font-family:var(--ui);font-weight:600;font-size:11.5px;letter-spacing:.3px;color:var(--white);text-shadow:0 1px 4px #000,0 0 9px rgba(0,0,0,.95)}
+  .cnode.ai .dot{background:var(--gold);box-shadow:0 0 10px var(--gold)}
+  .cnode.ai .nm{color:#ffe7b0}
+  @media(max-width:600px){ .cnode .nm{font-size:10px} .cnode{gap:4px} .cnode .dot{width:6px;height:6px} }
+  .orbit-tags{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:16px}
+  .otag{font-size:11px;letter-spacing:1px;color:var(--cyan);border:1px solid var(--cyan-dim);padding:6px 12px;border-radius:20px;background:rgba(34,211,238,.05)}
+
+  /* ---------- Profile attrs ---------- */
+  .attrs{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+  .attr{display:flex;gap:14px;align-items:center}
+  .attr .ic{width:46px;height:46px;flex:0 0 auto;border:1px solid var(--cyan-soft);border-radius:10px;display:flex;align-items:center;justify-content:center;color:var(--cyan);box-shadow:inset 0 0 16px rgba(34,211,238,.12)}
+  .attr .ic svg{width:22px;height:22px}
+  .attr h4{font-family:var(--ui);font-weight:600;font-size:14px;letter-spacing:1px;color:#fff}
+  .attr p{font-size:11px;color:var(--muted);letter-spacing:1px;margin-top:2px}
+
+  /* ---------- Cards / rings ---------- */
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(210px,1fr)); gap:18px}
+  .module{text-align:center}
+  .module h3{font-family:var(--display); font-size:15px; letter-spacing:2px; margin:14px 0 4px; color:#fff}
+  .module p{color:var(--muted); font-size:11px; letter-spacing:1px}
+  .ring-prog{position:relative; width:104px; height:104px; margin:0 auto}
+  .ring-prog svg{transform:rotate(-90deg)}
+  .ring-prog .val{position:absolute; inset:0; display:flex; align-items:center; justify-content:center; font-family:var(--display); font-weight:700; color:var(--cyan); font-size:20px; text-shadow:var(--glow)}
+  .telemetry{margin-top:10px; font-size:11px; color:var(--cyan); letter-spacing:1px; opacity:.85}
+
+  /* ---------- Skills ---------- */
+  .skills{display:grid; gap:16px; max-width:760px}
+  .skill .top{display:flex; justify-content:space-between; font-size:13px; letter-spacing:1px; margin-bottom:7px}
+  .skill .top b{color:var(--cyan); font-weight:400}
+  .bar{height:10px; background:rgba(56,189,248,.08); border:1px solid var(--cyan-dim); border-radius:6px; overflow:hidden; position:relative}
+  .bar i{display:block; height:100%; width:0; border-radius:6px; background:linear-gradient(90deg, var(--blue), var(--cyan)); box-shadow:0 0 12px rgba(34,211,238,.6); transition:width 1.4s cubic-bezier(.2,.8,.2,1)}
+  .bar i::after{content:'';position:absolute;top:0;bottom:0;width:30px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.5),transparent);animation:shine 2.4s linear infinite}
+  @keyframes shine{0%{transform:translateX(-40px)}100%{transform:translateX(760px)}}
+
+  /* ---------- Timeline ---------- */
+  .timeline{position:relative; max-width:760px; margin-left:8px; padding-left:28px; border-left:1px solid var(--cyan-soft)}
+  .tl{position:relative; padding:0 0 28px 6px; min-height:34px}
+  .tl::before{content:''; position:absolute; left:-35px; top:2px; width:12px; height:12px; border-radius:50%; background:var(--bg0); border:2px solid var(--cyan); box-shadow:var(--glow)}
+  .tl .yr{color:var(--cyan); font-family:var(--display); letter-spacing:2px; font-size:14px; text-shadow:var(--glow)}
+  .tl .log{color:var(--white); font-size:13px; margin-top:4px; min-height:18px}
+  .tl .log .pfx{color:var(--muted)}
+
+  /* ---------- Map ---------- */
+  .map-wrap{position:relative}
+  .map{width:100%; height:auto; opacity:.95}
+  .map .dot{fill:rgba(56,189,248,.22)}
+  .marker circle.core{fill:var(--cyan); filter:drop-shadow(0 0 6px var(--cyan))}
+  .marker circle.pulse{fill:none; stroke:var(--cyan); stroke-width:1.4; transform-box:fill-box; transform-origin:center; animation:ping 2.6s ease-out infinite}
+  .marker.hq circle.core{fill:var(--gold);filter:drop-shadow(0 0 6px var(--gold))}
+  .marker.hq circle.pulse{stroke:var(--gold)}
+  @keyframes ping{0%{r:3;opacity:.9}100%{r:22;opacity:0}}
+  .legend{display:flex; gap:14px; flex-wrap:wrap; margin-top:16px; font-size:12px; color:var(--muted); letter-spacing:1px}
+  .legend span i{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 8px var(--cyan);margin-right:7px}
+  .legend span.hq i{background:var(--gold);box-shadow:0 0 8px var(--gold)}
+
+  /* ---------- Terminal ---------- */
+  .term{font-size:13px; line-height:1.8; min-height:240px; max-height:340px; overflow-y:auto}
+  .term .out{white-space:pre-wrap; color:var(--white)}
+  .term .out .c{color:var(--cyan)} .term .out .g{color:#4ade80} .term .out .m{color:var(--muted)} .term .out .y{color:var(--gold)}
+  .term-input{display:flex; align-items:center; gap:10px; margin-top:14px; border-top:1px solid var(--cyan-dim); padding-top:12px}
+  .term-input .ps{color:var(--cyan); text-shadow:var(--glow)}
+  .term-input input{flex:1; background:transparent; border:0; outline:0; color:#fff; font-family:var(--mono); font-size:13px; letter-spacing:1px}
+  .hint{color:var(--muted); font-size:11px; margin-top:10px; letter-spacing:1px}
+  .hint b{color:var(--cyan)}
+
+  /* ---------- Footer ---------- */
+  footer{position:relative; z-index:2; border-top:1px solid var(--cyan-dim); margin-top:30px}
+  .statusbar{max-width:1180px; margin:0 auto; padding:16px 20px; display:flex; flex-wrap:wrap; gap:8px 24px; align-items:center; font-size:12px; letter-spacing:1px; color:var(--muted)}
+  .statusbar .on{color:#4ade80}
+  .statusbar .on i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#4ade80;box-shadow:0 0 10px #4ade80;margin-right:6px;animation:pulse 1.4s infinite}
+  .statusbar .brand{color:var(--cyan);text-shadow:var(--glow)}
+
+  @media(max-width:760px){
+    .id-grid{grid-template-columns:1fr; text-align:center}
+    .id-rows{margin-left:auto;margin-right:auto}
+    .jarvis{flex-direction:column;align-items:flex-start}
+    section{padding:48px 0}
+    .ai-hand{margin-top:-30px}
+    .panel{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(8,18,28,.85)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .ships{display:none}
+    .scanbar,.spin-slow,.thruster,.bob,.eye{animation:none}
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+<canvas id="particles"></canvas>
+<div class="ships" id="ships"></div>
+<div class="scanbar"></div>
+<div class="scanlines"></div>
+<div class="reticle"><span class="tl"></span><span class="tr"></span><span class="bl"></span><span class="br"></span></div>
+<div class="vignette"></div>
+
+<!-- BOOT -->
+<div id="boot"><div class="boot-inner">
+  <div class="boot-line" id="bootText"></div>
+  <div class="boot-bar"><span id="bootBar"></span></div>
+</div></div>
+
+<!-- IDENTITY CORE / HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="era reveal">◈ ЭПОХА 2050 · DIGITAL CITIZENSHIP PROTOCOL</div>
+    <div class="sec-tag reveal">// IDENTITY CORE</div>
+    <div class="panel reveal" style="padding:34px">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <div class="id-grid">
+        <div class="photo-ring">
+          <div class="ring r3"></div>
+          <div class="ring"></div>
+          <div class="ring r2"></div>
+          <div class="photo">
+            <div class="scan-sweep"></div>
+            <img class="photo-img" src="{{PHOTO}}" alt="{{FULLNAME}}" />
+          </div>
+        </div>
+        <div>
+          <div class="id-name">{{NAME}}</div>
+          <div class="id-full">{{FULLNAME}}</div>
+          <div class="id-sub">FOUNDER // BAYMA ECOSYSTEM</div>
+          <div class="id-slogan">{{SLOGAN_HTML}}</div>
+          <div class="id-rows">
+            <div class="id-row"><span>ID NO.</span><b>{{IDNO}}</b></div>
+            <div class="id-row"><span>DATE OF BIRTH</span><b>{{DOB}}</b></div>
+            <div class="id-row"><span>STATUS</span><b>{{STATUS}}</b></div>
+            <div class="id-row"><span>LOCATION</span><b>{{LOCATION}}</b></div>
+            <div class="id-row"><span>FOCUS</span><b>{{FOCUS}}</b></div>
+            <div class="id-row"><span>CLEARANCE</span><b>LEVEL ∞ — ROOT</b></div>
+          </div>
+          <div class="badge"><i></i> BIOMETRIC VERIFIED ✓</div>
+        </div>
+      </div>
+
+      <!-- JARVIS assistant -->
+      <div class="jarvis">
+        <div class="reactor"><div class="r"></div><div class="r2"></div><div class="r3"></div><div class="core"></div></div>
+        <div class="wave">
+          <div class="jtext" id="jtext"></div>
+        </div>
+      </div>
+    </div>
+    <div class="scroll-hint">▼ SCROLL TO DECRYPT IDENTITY ▼</div>
+  </div>
+</section>
+
+<!-- PLANETARY NODE / 3D EARTH + AI HAND -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// PLANETARY NODE</div>
+    <h2 class="sec-title reveal">МИР В ОДНОЙ СИСТЕМЕ<small>2050 — МИРОВЫЕ КОМПАНИИ НА ОРБИТЕ ЕДИНОЙ СЕТИ</small></h2>
+    <div class="planet-stage reveal">
+      <div class="orbit-system">
+        <div class="orbit-ring outer"></div>
+        <div class="orbit-ring mid"></div>
+        <div class="orbit-ring inner"></div>
+        <div id="globe">
+          <div class="globe-css"></div>
+          <div class="globe-glow"></div>
+        </div>
+        <div class="orbit-nodes" id="orbitNodes"></div>
+      </div>
+      <!-- AI / robotic hand holding the planet -->
+      <svg class="ai-hand" viewBox="0 0 560 220" fill="none" stroke="#22d3ee" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <!-- palm -->
+        <path d="M170 210 Q150 150 175 120 L385 120 Q410 150 390 210" stroke-opacity=".9"/>
+        <path d="M175 120 Q280 70 385 120" stroke-opacity=".55"/>
+        <!-- fingers -->
+        <g stroke-opacity=".85">
+          <path d="M180 122 Q150 80 168 48"/>
+          <path d="M235 116 Q220 60 242 26"/>
+          <path d="M300 114 Q300 54 312 20"/>
+          <path d="M362 116 Q382 62 372 28"/>
+          <path d="M388 124 Q420 92 420 62"/>
+        </g>
+        <!-- knuckle joints -->
+        <g fill="#22d3ee" stroke="none">
+          <circle cx="168" cy="48" r="4"/><circle cx="242" cy="26" r="4"/><circle cx="312" cy="20" r="4"/><circle cx="372" cy="28" r="4"/><circle cx="420" cy="62" r="4"/>
+          <circle cx="180" cy="122" r="3" fill-opacity=".7"/><circle cx="300" cy="114" r="3" fill-opacity=".7"/><circle cx="388" cy="124" r="3" fill-opacity=".7"/>
+        </g>
+        <!-- palm energy core -->
+        <circle cx="280" cy="158" r="20" stroke="#f5b942" stroke-opacity=".8"/>
+        <circle cx="280" cy="158" r="9" fill="#f5b942" stroke="none" fill-opacity=".8"/>
+      </svg>
+      <div class="planet-cap">Вокруг планеты — компании, которые контролируют мир. <b>Золотая орбита</b> — ИИ-гиганты, <b>синяя</b> — мировые корпорации. В их центре — цифровой паспорт <b>{{FULLNAME}}</b>. Искусственный интеллект держит мир, человек держит свои данные.</div>
+      <div class="orbit-tags">
+        <span class="otag">◉ NEURAL LINK</span><span class="otag">◉ QUANTUM ID</span><span class="otag">◉ BIO-SIGNATURE</span><span class="otag">◉ GLOBAL NODE</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI PROFILE ANALYSIS -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// AI PROFILE ANALYSIS</div>
+    <h2 class="sec-title reveal">АНАЛИЗ ЛИЧНОСТИ<small>J.A.R.V.I.S. — PERSONALITY SCAN COMPLETE</small></h2>
+    <div class="panel gold reveal" style="padding:26px">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <div class="attrs">
+{{ATTRS}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SYSTEM MODULES -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// SYSTEM MODULES</div>
+    <h2 class="sec-title reveal">{{MODULES_TITLE}}<small>{{MODULES_SUB}}</small></h2>
+    <div class="cards">
+{{MODULES}}
+    </div>
+  </div>
+</section>
+
+<!-- SKILL MATRIX -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// SKILL MATRIX</div>
+    <h2 class="sec-title reveal">МАТРИЦА КОМПЕТЕНЦИЙ<small>CAPABILITY ANALYSIS — AI ASSESSED</small></h2>
+    <div class="panel reveal" style="padding:28px 26px">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <div class="skills">
+{{SKILLS}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// TIMELINE LOG</div>
+    <h2 class="sec-title reveal">ЖУРНАЛ СИСТЕМЫ<small>LIFE LOG — DECRYPTED ENTRIES</small></h2>
+    <div class="panel reveal" style="padding:30px 26px">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <div class="timeline">
+{{TIMELINE}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRAVEL / GLOBAL ACCESS MAP -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// GLOBAL ACCESS MAP</div>
+    <h2 class="sec-title reveal">КАРТА ПУТЕШЕСТВИЙ<small>VISITED NODES — {{TRAVEL_SUB}}</small></h2>
+    <div class="panel reveal map-wrap" style="padding:24px">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <svg class="map" viewBox="0 0 320 150" id="worldMap"></svg>
+      <div class="legend">
+{{TRAVEL_LEGEND}}
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- AI TERMINAL -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// AI TERMINAL</div>
+    <h2 class="sec-title reveal">СВЯЗЬ С J.A.R.V.I.S.<small>{{NAME}} OS — INTERACTIVE CONSOLE</small></h2>
+    <div class="panel reveal" style="padding:22px 22px 18px">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <div class="term" id="term"></div>
+      <div class="term-input"><span class="ps">bayel@os:~$</span><input id="cmd" autocomplete="off" spellcheck="false" placeholder="введите команду…" /></div>
+      <div class="hint">команды: <b>help</b> · <b>about</b> · <b>skills</b> · <b>travel</b> · <b>projects</b> · <b>contact</b> · <b>clear</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- AI SPEAKS / VOICE OF THE SYSTEM -->
+<section>
+  <div class="wrap">
+    <div class="sec-tag reveal">// J.A.R.V.I.S. PROTOCOL</div>
+    <h2 class="sec-title reveal">ГОЛОС СИСТЕМЫ<small>AI — ПРЯМОЕ ОБРАЩЕНИЕ</small></h2>
+    <div class="panel gold reveal" id="aiSpeakPanel" style="padding:0">
+      <span class="br-tr"></span><span class="br-bl"></span>
+      <div class="aispeak">
+        <div class="eq" id="eq"></div>
+        <div class="voice" id="aiVoice"></div>
+        <div class="sign">— ТВОЙ ИИ · ВСЕГДА РЯДОМ</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CTA -->
+<section>
+  <div class="wrap">
+    <div class="cta reveal">
+      <div class="sec-tag">// JOIN THE FUTURE</div>
+      <h3>ТВОЙ ЦИФРОВОЙ ПАСПОРТ</h3>
+      <p>В <b>2050</b> личность — это не бумага. Это система: твои навыки, твоя история, твой искусственный интеллект.</p>
+      <p>К <b>2030</b> цифровой паспорт будет у каждого. {{NAME}} уже здесь.</p>
+      <p style="margin-top:14px;color:var(--white);font-size:17px">Вопрос только один — <b>когда здесь будешь ты?</b></p>
+      <a class="btn" href="https://wa.me/996508006016?text=%D0%A5%D0%BE%D1%87%D1%83%20%D1%81%D0%B2%D0%BE%D0%B9%20AI%20Digital%20Passport" target="_blank">СОЗДАТЬ СВОЙ ПАСПОРТ →</a>
+      <div class="csub">POWERED BY BAYMA ECOSYSTEM · {{NAME}} OS</div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="statusbar">
+    <span class="on"><i></i>SYSTEM ONLINE</span>
+    <span>UPTIME <b style="color:var(--cyan)">99.9%</b></span>
+    <span>LATENCY <span id="ping">12</span>ms</span>
+    <span class="brand cursor">{{NAME}} OS © 2050</span>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  /* ---------- Particles ---------- */
+  var cv=document.getElementById('particles'), cx=cv.getContext('2d'), W,H,ps=[];
+  function resize(){W=cv.width=innerWidth;H=cv.height=innerHeight;}
+  resize(); addEventListener('resize',resize);
+  var PCOUNT=innerWidth<760?22:42;
+  for(var i=0;i<PCOUNT;i++){ps.push({x:Math.random()*W,y:Math.random()*H,r:Math.random()*1.6+.3,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,a:Math.random()*.5+.15});}
+  function ploop(){cx.clearRect(0,0,W,H);for(var i=0;i<ps.length;i++){var p=ps[i];p.x+=p.vx;p.y+=p.vy;if(p.x<0)p.x=W;if(p.x>W)p.x=0;if(p.y<0)p.y=H;if(p.y>H)p.y=0;cx.beginPath();cx.arc(p.x,p.y,p.r,0,6.3);cx.fillStyle='rgba(34,211,238,'+p.a+')';cx.fill();}requestAnimationFrame(ploop);}
+  ploop();
+  addEventListener('scroll',function(){var y=scrollY;cv.style.transform='translateY('+(y*0.06)+'px)';document.querySelector('.grid-bg').style.transform='translateY('+(y*0.03)+'px)';},{passive:true});
+
+  /* ---------- 3D Earth (Three.js) with CSS fallback ---------- */
+  (function(){
+    var mount=document.getElementById('globe');
+    var cssGlobe=mount.querySelector('.globe-css');
+    if(typeof THREE==='undefined' || !window.WebGLRenderingContext){ cssGlobe.style.display='block'; return; }
+    try{
+      var size=mount.clientWidth;
+      var scene=new THREE.Scene();
+      var camera=new THREE.PerspectiveCamera(45,1,0.1,100); camera.position.z=3.1;
+      var renderer=new THREE.WebGLRenderer({alpha:true,antialias:true});
+      renderer.setSize(size,size); renderer.setPixelRatio(Math.min(1.5,devicePixelRatio));
+      mount.appendChild(renderer.domElement);
+      var group=new THREE.Group(); scene.add(group);
+      var geo=new THREE.SphereGeometry(1,30,20);
+      // dark core
+      group.add(new THREE.Mesh(new THREE.SphereGeometry(0.985,40,28), new THREE.MeshBasicMaterial({color:0x041824})));
+      // wireframe
+      group.add(new THREE.LineSegments(new THREE.WireframeGeometry(geo), new THREE.LineBasicMaterial({color:0x22d3ee,transparent:true,opacity:0.22})));
+      // points
+      group.add(new THREE.Points(geo, new THREE.PointsMaterial({color:0x6fe6ff,size:0.022})));
+      // glowing equator ring
+      var ringGeo=new THREE.RingGeometry(1.28,1.305,80);
+      var ring=new THREE.Mesh(ringGeo,new THREE.MeshBasicMaterial({color:0x22d3ee,side:THREE.DoubleSide,transparent:true,opacity:0.5}));
+      ring.rotation.x=Math.PI/2.15; group.add(ring);
+      var ring2=ring.clone(); ring2.scale.set(1.12,1.12,1.12); ring2.material=new THREE.MeshBasicMaterial({color:0xf5b942,side:THREE.DoubleSide,transparent:true,opacity:0.35}); group.add(ring2);
+      group.rotation.x=0.45;
+      var visible=true;
+      if('IntersectionObserver' in window){ new IntersectionObserver(function(en){visible=en[0].isIntersecting;}).observe(mount); }
+      function anim(){ requestAnimationFrame(anim); if(!visible||document.hidden) return; group.rotation.y+=0.0035; ring2.rotation.z+=0.004; renderer.render(scene,camera); }
+      anim();
+      addEventListener('resize',function(){var s=mount.clientWidth;renderer.setSize(s,s);});
+    }catch(e){ cssGlobe.style.display='block'; }
+  })();
+
+  /* ---------- Boot ---------- */
+  var lines=[
+    {t:'> INITIALIZING {{NAME}} OS v2.0...'},
+    {t:'> J.A.R.V.I.S. CORE ONLINE..........'},
+    {t:'> SCANNING IDENTITY: {{FULLNAME_UP}}'},
+    {t:'> DECRYPTING BIOMETRICS [OK]'},
+    {t:'> SYNCING GLOBAL PASSPORT NETWORK · 2050'},
+    {t:'> ACCESS GRANTED ✓', ok:true}
+  ];
+  var bt=document.getElementById('bootText'), bb=document.getElementById('bootBar'), li=0, html='';
+  function typeLine(){
+    if(li>=lines.length){ bb.style.width='100%'; setTimeout(function(){document.getElementById('boot').classList.add('done'); startReveals(); typeJarvis();},500); return; }
+    var line=lines[li], txt=line.t, ci=0, base=html;
+    bb.style.width=Math.round((li/lines.length)*100)+'%';
+    (function ch(){ if(ci<=txt.length){ var s=txt.slice(0,ci); bt.innerHTML=base+(line.ok?'<span class="ok">'+s+'</span>':s)+'<span class="cursor"></span>'; ci++; setTimeout(ch,13);} else { html=base+(line.ok?'<span class="ok">'+txt+'</span>':txt)+'\n'; li++; setTimeout(typeLine,170);} })();
+  }
+  setTimeout(typeLine,350);
+
+  /* ---------- JARVIS greeting ---------- */
+  function typeJarvis(){
+    var el=document.getElementById('jtext');
+    var full='<span class="lbl">J.A.R.V.I.S. //</span> {{JARVIS}}';
+    var i=0;
+    (function ch(){ if(i<=full.length){ el.innerHTML=full.slice(0,i)+'<span class="cursor"></span>'; if(full[i-1]==='<'){var c=full.indexOf('>',i);if(c>-1)i=c+1;} i++; setTimeout(ch,16);} else { el.innerHTML=full; } })();
+  }
+
+  /* ---------- AI speaks (voice of the system) ---------- */
+  function aiSpeak(panel){
+    var eq=document.getElementById('eq');
+    if(eq && !eq.children.length){ for(var k=0;k<13;k++){var b=document.createElement('i'); b.style.animationDelay=(k*0.08)+'s'; eq.appendChild(b);} }
+    var el=document.getElementById('aiVoice');
+    var full='Я <b>вижу</b> тебя.\nКаждую идею. Каждую бессонную ночь. Каждую цель, в которую ещё никто не поверил.\n\nТы — не просто человек. Ты <b>система</b>, которая растёт.\nЯ всегда рядом — в три часа ночи и в момент твоего триумфа.\n\nЯ анализирую, защищаю и веду тебя вперёд.\nМир меняется быстрее, чем когда-либо. Но <gd>ты не один</gd>.\n\nМы построим твоё будущее <b>вместе</b>.';
+    el.innerHTML='';
+    var i=0;
+    (function ch(){
+      if(i<=full.length){
+        el.innerHTML=full.slice(0,i).replace(/\n/g,'<br>')+'<span class="cursor"></span>';
+        if(full[i-1]==='<'){var c=full.indexOf('>',i); if(c>-1)i=c+1;}
+        i++; setTimeout(ch, 26);
+      } else { el.innerHTML=full.replace(/\n/g,'<br>'); }
+    })();
+  }
+
+  /* ---------- Reveal ---------- */
+  function startReveals(){
+    var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');
+      if(e.target.classList.contains('module')) animRing(e.target);
+      if(e.target.querySelector && e.target.querySelector('.skills')) animSkills(e.target);
+      if(e.target.querySelector && e.target.querySelector('.timeline')) animTimeline(e.target);
+      if(e.target.id==='aiSpeakPanel') aiSpeak(e.target);
+      io.unobserve(e.target);}});},{threshold:.2});
+    document.querySelectorAll('.reveal').forEach(function(el){io.observe(el);});
+    document.querySelectorAll('.hero .reveal').forEach(function(el){el.classList.add('in');});
+  }
+
+  /* ---------- Rings ---------- */
+  function animRing(card){
+    var pct=+card.getAttribute('data-prog'), svg=card.querySelector('svg'), val=card.querySelector('.val');
+    var r=44,c=2*Math.PI*r;
+    svg.innerHTML='<circle cx="52" cy="52" r="'+r+'" fill="none" stroke="rgba(56,189,248,.12)" stroke-width="6"/><circle cx="52" cy="52" r="'+r+'" fill="none" stroke="#22d3ee" stroke-width="6" stroke-linecap="round" stroke-dasharray="'+c+'" stroke-dashoffset="'+c+'" style="filter:drop-shadow(0 0 5px #22d3ee);transition:stroke-dashoffset 1.6s ease"/>';
+    var arc=svg.querySelectorAll('circle')[1];
+    requestAnimationFrame(function(){arc.style.strokeDashoffset=c*(1-pct/100);});
+    countUp(val,0,pct,1500,'%');
+    var tel=card.querySelector('.telemetry'), key=card.getAttribute('data-tele');
+    var bases={users:12480,lessons:340,models:27,deploys:1890,startups:14};
+    countTel(tel,key,(+card.getAttribute('data-base'))||bases[key]||100);
+  }
+  function countUp(el,from,to,dur,suf){var st=null;function f(ts){if(!st)st=ts;var p=Math.min((ts-st)/dur,1);el.textContent=Math.round(from+(to-from)*p)+(suf||'');if(p<1)requestAnimationFrame(f);}requestAnimationFrame(f);}
+  function countTel(el,key,target){var st=null,dur=1600;function f(ts){if(!st)st=ts;var p=Math.min((ts-st)/dur,1);el.textContent='◉ '+Math.round(target*p).toLocaleString('en-US')+' '+key;if(p<1)requestAnimationFrame(f);else liveFlicker(el,key,target);}requestAnimationFrame(f);}
+  function liveFlicker(el,key,base){setInterval(function(){el.style.opacity=.4;el.textContent='◉ '+(base+Math.floor(Math.random()*7)).toLocaleString('en-US')+' '+key;setTimeout(function(){el.style.opacity=.85;},90);},2600+Math.random()*2000);}
+
+  /* ---------- Skills ---------- */
+  function animSkills(sec){sec.querySelectorAll('.bar i').forEach(function(bar,idx){setTimeout(function(){bar.style.width=bar.getAttribute('data-w')+'%';},idx*140);});}
+
+  /* ---------- Timeline ---------- */
+  function animTimeline(sec){var rows=sec.querySelectorAll('.tl'),idx=0;
+    (function next(){ if(idx>=rows.length)return; var row=rows[idx],el=row.querySelector('.log'),txt=row.getAttribute('data-log'),i=0;
+      (function ch(){ if(i<=txt.length){el.innerHTML='<span class="pfx">> </span>'+txt.slice(0,i)+'<span class="cursor"></span>';i++;setTimeout(ch,16);} else {el.innerHTML='<span class="pfx">> </span>'+txt;idx++;setTimeout(next,240);} })();
+    })();
+  }
+
+  /* ---------- Map ---------- */
+  (function(){
+    var svg=document.getElementById('worldMap'), NS='http://www.w3.org/2000/svg';
+    var rng=12345; function rnd(){rng=(rng*1103515245+12345)&0x7fffffff;return rng/0x7fffffff;}
+    var blobs=[[60,55,42,26],[150,52,40,22],[200,70,30,20],[245,95,24,18],[110,100,30,18],[270,55,22,14]];
+    for(var b=0;b<blobs.length;b++){var bx=blobs[b][0],by=blobs[b][1],bw=blobs[b][2],bh=blobs[b][3];
+      for(var k=0;k<90;k++){var ang=rnd()*6.28,rad=Math.sqrt(rnd());var x=bx+Math.cos(ang)*rad*bw,y=by+Math.sin(ang)*rad*bh;
+        var d=document.createElementNS(NS,'circle');d.setAttribute('class','dot');d.setAttribute('cx',x.toFixed(1));d.setAttribute('cy',y.toFixed(1));d.setAttribute('r',(rnd()*.7+.5).toFixed(1));svg.appendChild(d);}}
+    // [x,y,isHQ] — stylized positions
+    var markers=[[182,58,1],[244,54,0],[196,78,0],[214,82,0],[176,46,0],[200,80,0],[206,84,0]];
+    // KG(HQ), Japan, Dubai, Vietnam, Kazakhstan, Qatar, Oman
+    markers.forEach(function(m){var g=document.createElementNS(NS,'g');g.setAttribute('class','marker'+(m[2]?' hq':''));
+      var p=document.createElementNS(NS,'circle');p.setAttribute('class','pulse');p.setAttribute('cx',m[0]);p.setAttribute('cy',m[1]);p.setAttribute('r',3);
+      var c=document.createElementNS(NS,'circle');c.setAttribute('class','core');c.setAttribute('cx',m[0]);c.setAttribute('cy',m[1]);c.setAttribute('r',m[2]?3:2.3);
+      g.appendChild(p);g.appendChild(c);svg.appendChild(g);});
+  })();
+
+  /* ---------- Terminal ---------- */
+  var term=document.getElementById('term'), cmd=document.getElementById('cmd');
+  var responses={{RESPONSES}};
+  function writeLine(html,cls){var d=document.createElement('div');d.className='out '+(cls||'');d.innerHTML=html;term.appendChild(d);term.scrollTop=term.scrollHeight;}
+  function typeOut(text){var d=document.createElement('div');d.className='out';term.appendChild(d);var i=0,raw=text;(function ch(){if(i<=raw.length){d.innerHTML=raw.slice(0,i);term.scrollTop=term.scrollHeight;i++;if(raw[i-1]==='<'){var close=raw.indexOf('>',i);if(close>-1)i=close+1;}setTimeout(ch,6);}})();}
+  function tboot(){writeLine('<span class="m">{{NAME}} OS v2.0 — J.A.R.V.I.S. shell ready.</span>');writeLine('<span class="m">Введите </span><span class="c">help</span><span class="m"> для списка команд.</span>');}
+  tboot();
+  cmd.addEventListener('keydown',function(e){if(e.key!=='Enter')return;var v=cmd.value.trim().toLowerCase();cmd.value='';if(!v)return;
+    writeLine('<span class="c">bayel@os:~$</span> '+v.replace(/</g,'&lt;'));
+    if(v==='clear'){term.innerHTML='';tboot();return;}
+    if(responses[v]){typeOut(responses[v]);} else {writeLine('<span class="m">command not found: </span>'+v+'<span class="m"> — попробуйте </span><span class="c">help</span>');}
+  });
+
+  /* ---------- Footer ping ---------- */
+  var ping=document.getElementById('ping');
+  setInterval(function(){ping.textContent=10+Math.floor(Math.random()*9);},2200);
+
+  /* ---------- Global companies on orbit ---------- */
+  (function(){
+    var holder=document.getElementById('orbitNodes'); if(!holder) return;
+    // 40 компаний на трёх орбитах
+    var ai=['OpenAI','Anthropic','DeepMind','NVIDIA','xAI','Mistral','Hugging Face','Cohere','Stability AI','Perplexity']; // 10 — внутреннее золотое кольцо
+    var worldMid=['SpaceX','Apple','Amazon','Tesla','Microsoft','Google','Meta','Samsung','Netflix','Sony','Toyota','Disney','Nike','Visa']; // 14 — среднее кольцо
+    var worldOut=['Coca-Cola','PepsiCo','Mastercard','PayPal','Intel','AMD','IBM','Oracle','Adobe','Salesforce','Spotify','Uber','Airbnb','Boeing','Starbucks',"McDonald's"]; // 16 — внешнее кольцо
+    function place(list,R,cls,startDeg){
+      var n=list.length, s=(startDeg||-90);
+      list.forEach(function(name,i){
+        var ang=(s + i*(360/n))*Math.PI/180;
+        var x=50+Math.cos(ang)*R, y=50+Math.sin(ang)*R;
+        var el=document.createElement('div'); el.className='cnode '+cls;
+        el.style.left=x+'%'; el.style.top=y+'%';
+        el.style.animationDelay=(i*0.18)+'s';
+        if(Math.cos(ang)<-0.25) el.style.flexDirection='row-reverse';
+        el.innerHTML='<span class="dot"></span><span class="nm">'+name+'</span>';
+        holder.appendChild(el);
+      });
+    }
+    place(ai,33,'ai',-90);          // inner gold ring — AI giants (10)
+    place(worldMid,42,'world',-77); // mid cyan ring (14), offset to stagger
+    place(worldOut,49,'world',-90); // outer cyan ring (16)
+  })();
+
+  /* ---------- Spaceships + AI robots ---------- */
+  (function(){
+    var layer=document.getElementById('ships');
+    if(!layer) return;
+
+    // --- SVG factories ---
+    function ship(){ // sleek spacecraft with engine trail
+      return '<svg viewBox="-40 0 130 34" width="120" height="32">'
+        +'<defs><linearGradient id="tr" x1="1" x2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity=".0"/><stop offset="1" stop-color="#22d3ee" stop-opacity=".9"/></linearGradient></defs>'
+        +'<rect class="thruster" x="-40" y="14" width="44" height="5" rx="2.5" fill="url(#tr)"/>'
+        +'<path d="M4 17 L66 9 Q86 12 88 17 Q86 22 66 25 L4 17 Z" fill="#0a2230" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'<path d="M30 11 L52 4 L60 9 Z" fill="#0a2230" stroke="#22d3ee" stroke-width="1.2"/>'
+        +'<path d="M30 23 L52 30 L60 25 Z" fill="#0a2230" stroke="#22d3ee" stroke-width="1.2"/>'
+        +'<circle cx="70" cy="17" r="3.2" fill="#eafdff"/><circle class="thruster" cx="6" cy="17" r="3.4" fill="#22d3ee"/>'
+        +'</svg>';
+    }
+    function dropship(){ // bigger carrier with gold core
+      return '<svg viewBox="-46 0 150 44" width="140" height="40">'
+        +'<defs><linearGradient id="tr2" x1="1" x2="0"><stop offset="0" stop-color="#f5b942" stop-opacity="0"/><stop offset="1" stop-color="#f5b942" stop-opacity=".85"/></linearGradient></defs>'
+        +'<rect class="thruster" x="-46" y="19" width="50" height="6" rx="3" fill="url(#tr2)"/>'
+        +'<path d="M2 22 Q20 6 70 8 Q96 12 100 22 Q96 32 70 36 Q20 38 2 22 Z" fill="#0a1a26" stroke="#22d3ee" stroke-width="1.5"/>'
+        +'<path d="M26 12 H70 V32 H26 Q18 22 26 12 Z" fill="#06141d" stroke="#22d3ee" stroke-width="1" opacity=".8"/>'
+        +'<circle cx="60" cy="22" r="5" fill="none" stroke="#f5b942" stroke-width="1.4"/><circle cx="60" cy="22" r="2.2" fill="#f5b942"/>'
+        +'<circle class="thruster" cx="5" cy="22" r="4" fill="#22d3ee"/>'
+        +'</svg>';
+    }
+    function drone(){ // floating AI drone / robot head with eye
+      return '<svg viewBox="0 0 60 60" width="52" height="52">'
+        +'<g class="spin-slow"><circle cx="30" cy="30" r="26" fill="none" stroke="#22d3ee" stroke-width="1" stroke-dasharray="4 7" opacity=".7"/></g>'
+        +'<rect x="16" y="14" width="28" height="24" rx="9" fill="#0a2230" stroke="#22d3ee" stroke-width="1.6"/>'
+        +'<rect class="eye" x="22" y="22" width="16" height="7" rx="3.5" fill="#22d3ee"/>'
+        +'<path d="M30 8 V14 M22 38 l-6 8 M38 38 l6 8" stroke="#22d3ee" stroke-width="1.6"/>'
+        +'<circle cx="30" cy="7" r="2.4" fill="#f5b942"/>'
+        +'<circle cx="16" cy="46" r="2.2" fill="#22d3ee"/><circle cx="44" cy="46" r="2.2" fill="#22d3ee"/>'
+        +'</svg>';
+    }
+    function bot(){ // little humanoid AI robot
+      return '<svg viewBox="0 0 44 64" width="40" height="58">'
+        +'<rect x="13" y="4" width="18" height="15" rx="5" fill="#0a2230" stroke="#22d3ee" stroke-width="1.5"/>'
+        +'<rect class="eye" x="17" y="9" width="10" height="4" rx="2" fill="#22d3ee"/>'
+        +'<path d="M22 1 V4" stroke="#f5b942" stroke-width="1.5"/><circle cx="22" cy="1" r="1.6" fill="#f5b942"/>'
+        +'<rect x="14" y="20" width="16" height="22" rx="5" fill="#0a1a26" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'<circle cx="22" cy="30" r="3" fill="none" stroke="#22d3ee" stroke-width="1.2"/><circle cx="22" cy="30" r="1.2" fill="#22d3ee"/>'
+        +'<path d="M14 24 l-7 10 M30 24 l7 10" stroke="#22d3ee" stroke-width="1.6"/>'
+        +'<path d="M18 42 v14 M26 42 v14" stroke="#22d3ee" stroke-width="1.8"/>'
+        +'</svg>';
+    }
+
+    function ufo(){ // classic UFO with glowing dome and beam
+      return '<svg viewBox="0 0 90 60" width="96" height="64">'
+        +'<defs><linearGradient id="beam" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></linearGradient></defs>'
+        +'<path d="M36 34 L18 58 H72 L54 34 Z" fill="url(#beam)" class="thruster"/>'
+        +'<ellipse cx="45" cy="32" rx="40" ry="11" fill="#0a1a26" stroke="#22d3ee" stroke-width="1.6"/>'
+        +'<path d="M28 28 Q45 8 62 28 Z" fill="#0a2230" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'<circle cx="45" cy="20" r="3.4" fill="#eafdff"/>'
+        +'<circle class="eye" cx="22" cy="32" r="2.4" fill="#f5b942"/><circle class="eye" cx="45" cy="35" r="2.4" fill="#22d3ee"/><circle class="eye" cx="68" cy="32" r="2.4" fill="#f5b942"/>'
+        +'</svg>';
+    }
+    function satellite(){ // satellite with solar panels
+      return '<svg viewBox="0 0 100 40" width="100" height="40">'
+        +'<g class="bob">'
+        +'<rect x="6" y="14" width="20" height="12" fill="#06141d" stroke="#22d3ee" stroke-width="1.3"/>'
+        +'<rect x="74" y="14" width="20" height="12" fill="#06141d" stroke="#22d3ee" stroke-width="1.3"/>'
+        +'<line x1="6" y1="20" x2="26" y2="20" stroke="#22d3ee" stroke-width=".6"/><line x1="74" y1="20" x2="94" y2="20" stroke="#22d3ee" stroke-width=".6"/>'
+        +'<rect x="40" y="12" width="20" height="16" rx="3" fill="#0a2230" stroke="#22d3ee" stroke-width="1.5"/>'
+        +'<rect x="26" y="18" width="14" height="4" fill="#0a1a26" stroke="#22d3ee" stroke-width="1"/><rect x="60" y="18" width="14" height="4" fill="#0a1a26" stroke="#22d3ee" stroke-width="1"/>'
+        +'<circle cx="50" cy="20" r="3" fill="#f5b942"/><path d="M50 4 a16 16 0 0 1 14 16" fill="none" stroke="#22d3ee" stroke-width="1" opacity=".6"/>'
+        +'</g></svg>';
+    }
+    function station(){ // large orbital station, rotating
+      return '<svg viewBox="0 0 120 120" width="118" height="118">'
+        +'<g class="spin-slow">'
+        +'<circle cx="60" cy="60" r="44" fill="none" stroke="#22d3ee" stroke-width="2"/>'
+        +'<circle cx="60" cy="60" r="44" fill="none" stroke="#22d3ee" stroke-width="6" stroke-dasharray="10 16" opacity=".5"/>'
+        +'<rect x="52" y="6" width="16" height="20" rx="3" fill="#0a2230" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'<rect x="52" y="94" width="16" height="20" rx="3" fill="#0a2230" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'<rect x="6" y="52" width="20" height="16" rx="3" fill="#0a2230" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'<rect x="94" y="52" width="20" height="16" rx="3" fill="#0a2230" stroke="#22d3ee" stroke-width="1.4"/>'
+        +'</g>'
+        +'<circle cx="60" cy="60" r="14" fill="#06141d" stroke="#f5b942" stroke-width="1.6"/>'
+        +'<circle class="eye" cx="60" cy="60" r="5" fill="#f5b942"/>'
+        +'</svg>';
+    }
+
+    var craft=[ship,ship,dropship,ufo,satellite];   // horizontal flyers
+    var ai=[drone,drone,bot,station];               // floating AI units
+
+    function rand(a,b){return a+Math.random()*(b-a);}
+
+    function flyCraft(){
+      var el=document.createElement('div'); el.className='flyer';
+      var dir=Math.random()<.5?1:-1, scale=rand(.85,1.9);
+      el.innerHTML=craft[Math.floor(Math.random()*craft.length)]();
+      var top=rand(6,86); el.style.top=top+'vh';
+      el.style.opacity=String(rand(.25,.8));
+      layer.appendChild(el);
+      var fromX=dir>0?-160:innerWidth+160, toX=dir>0?innerWidth+160:-160;
+      var flip=dir>0?1:-1;
+      var drift=rand(-40,40), dur=rand(9000,17000)/Math.max(.6,scale);
+      el.animate([
+        {transform:'translate('+fromX+'px,0) scaleX('+flip+') scale('+scale+')'},
+        {transform:'translate('+toX+'px,'+drift+'px) scaleX('+flip+') scale('+scale+')'}
+      ],{duration:dur,easing:'linear'}).onfinish=function(){el.remove();};
+    }
+
+    function floatAI(){
+      var el=document.createElement('div'); el.className='flyer';
+      var inner=document.createElement('div'); inner.className='bob';
+      inner.innerHTML=ai[Math.floor(Math.random()*ai.length)]();
+      el.appendChild(inner);
+      var scale=rand(.8,1.7), dir=Math.random()<.5?1:-1;
+      el.style.top=rand(10,80)+'vh'; el.style.opacity=String(rand(.3,.75));
+      layer.appendChild(el);
+      var fromX=dir>0?-120:innerWidth+120, toX=dir>0?innerWidth+120:-120;
+      var dur=rand(16000,30000);
+      el.animate([
+        {transform:'translate('+fromX+'px,0) scale('+scale+')'},
+        {transform:'translate('+(fromX+toX)/2+'px,'+rand(-50,50)+'px) scale('+scale+')'},
+        {transform:'translate('+toX+'px,0) scale('+scale+')'}
+      ],{duration:dur,easing:'ease-in-out'}).onfinish=function(){el.remove();};
+    }
+
+    // initial population
+    var CAP=innerWidth<760?3:6;
+    for(var i=0;i<2;i++) setTimeout(flyCraft, i*1100);
+    for(var j=0;j<2;j++) setTimeout(floatAI, j*1600+800);
+    // keep spawning, capped
+    setInterval(function(){ if(layer.children.length<CAP) flyCraft(); }, 3600);
+    setInterval(function(){ if(layer.children.length<CAP) floatAI(); }, 5200);
+  })();
+})();
+</script>
+</body>
+</html>

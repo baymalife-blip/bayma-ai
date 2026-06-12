@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.local
+.DS_Store
+КОДЫ-ДОСТУПА.txt
+
+# runtime/personal data (хост создаёт сам, в репозиторий не кладём)
+uploads/
+projects/
+users.json

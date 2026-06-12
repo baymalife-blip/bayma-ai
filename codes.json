@@ -1,0 +1,25 @@
+{
+  "BAYMA-QLTUUEEM": {
+    "used": true,
+    "createdAt": 1781210354445,
+    "usedAt": 1781210356176
+  },
+  "BAYMA-9YDBSLZL": {
+    "used": true,
+    "createdAt": 1781210354445,
+    "usedAt": 1781212531941,
+    "usedBy": "u17812124234120n2o7"
+  },
+  "BAYMA-MQ78W77A": {
+    "used": false,
+    "createdAt": 1781210354445
+  },
+  "BAYMA-PWMBHRZR": {
+    "used": false,
+    "createdAt": 1781210354445
+  },
+  "BAYMA-8JXDE4Y3": {
+    "used": false,
+    "createdAt": 1781210354445
+  }
+}

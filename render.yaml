@@ -1,0 +1,14 @@
+# Render Blueprint — деплой BAYMA AI Studio (Next.js).
+# Секреты (ANTHROPIC_API_KEY, NETLIFY_TOKEN) задаются в дашборде Render, не в коде.
+services:
+  - type: web
+    name: bayma-ai-studio
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: NETLIFY_TOKEN
+        sync: false

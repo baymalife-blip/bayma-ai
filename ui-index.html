@@ -1,0 +1,962 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BAYMA AI Studio — конструктор сайтов</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root { --accent: #e63946; --bg: #0f0f17; --panel: #1a1a24; --line: #2a2a38; --text: #e8e8ef; --muted: #9a9ab0; }
+  body { font-family: -apple-system, "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--text); height: 100vh; overflow: hidden; }
+  .app { display: grid; grid-template-columns: 420px 1fr; height: 100vh; }
+
+  .chat { display: flex; flex-direction: column; border-right: 1px solid var(--line); background: var(--panel); min-height: 0; overflow: hidden; }
+  .chat-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .chat-head h1 { font-size: 1.1rem; font-weight: 800; letter-spacing: -0.3px; }
+  .chat-head h1 span { color: var(--accent); }
+  .chat-head p { font-size: 0.78rem; color: var(--muted); margin-top: 3px; }
+  .catalog-btn { background: var(--accent); color: #fff; border: none; border-radius: 10px; padding: 9px 14px; font-weight: 700; font-size: 0.82rem; cursor: pointer; white-space: nowrap; transition: 0.15s; }
+  .catalog-btn:hover { background: #c62d3a; }
+
+  .tpl-row { display: flex; gap: 8px; padding: 12px 20px; flex-wrap: wrap; border-bottom: 1px solid var(--line); }
+  .tpl { font-size: 0.72rem; padding: 6px 11px; border: 1px solid var(--line); border-radius: 20px; cursor: pointer; color: var(--muted); background: transparent; transition: 0.15s; }
+  .tpl.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+  .msgs { flex: 1; min-height: 0; overflow-y: auto; padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .composer { flex-shrink: 0; }
+  .msg { font-size: 0.88rem; line-height: 1.5; padding: 11px 14px; border-radius: 12px; max-width: 92%; }
+  .msg.user { background: var(--accent); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; }
+  .msg.bot { background: #24242f; color: var(--text); align-self: flex-start; border-bottom-left-radius: 3px; }
+  .msg.sys { background: transparent; color: var(--muted); font-size: 0.8rem; align-self: center; text-align: center; }
+
+  .composer { padding: 14px 20px; border-top: 1px solid var(--line); }
+  .composer textarea { width: 100%; background: #24242f; border: 1px solid var(--line); border-radius: 12px; color: var(--text); padding: 12px; font: inherit; font-size: 0.88rem; resize: none; height: 60px; }
+  .composer textarea:focus { outline: none; border-color: var(--accent); }
+  .composer button.send { width: 100%; margin-top: 10px; background: var(--accent); color: #fff; border: none; border-radius: 12px; padding: 12px; font-weight: 700; font-size: 0.92rem; cursor: pointer; transition: 0.15s; }
+  .composer button.send:hover:not(:disabled) { background: #c62d3a; }
+  .composer button.send:disabled { opacity: 0.5; cursor: default; }
+  .founder-help { display: block; text-align: center; margin-top: 10px; font-size: 0.8rem; color: var(--muted); text-decoration: none; }
+  .founder-help:hover { color: #25D366; }
+  .founder-help b { color: #25D366; }
+  .gen-badge { text-align: center; font-size: 0.78rem; margin-top: 8px; color: var(--muted); }
+  .gen-badge.zero { color: #ffbd2e; }
+  .gen-badge:empty { display: none; }
+  .attach-actions { display: flex; gap: 8px; margin-bottom: 8px; }
+  .attach-actions button { font-size: 0.78rem; padding: 7px 12px; border: 1px solid var(--line); background: #24242f; color: var(--text); border-radius: 9px; cursor: pointer; }
+  .attach-actions button:hover { border-color: var(--accent); }
+  .attach-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+  .attach-bar:empty { display: none; }
+  .thumb { position: relative; width: 52px; height: 52px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; }
+  .thumb .tag { position: absolute; left: 0; bottom: 0; right: 0; font-size: 0.55rem; text-align: center; background: rgba(0,0,0,0.7); color: #fff; padding: 1px 0; }
+  .thumb .rm { position: absolute; top: -6px; right: -6px; width: 18px; height: 18px; border-radius: 50%; background: #ff5f56; color: #fff; border: none; font-size: 0.7rem; cursor: pointer; line-height: 1; }
+
+  .preview { display: flex; flex-direction: column; background: #fff; }
+  .preview-bar { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--panel); border-bottom: 1px solid var(--line); }
+  .preview-bar .dot { width: 11px; height: 11px; border-radius: 50%; }
+  .preview-bar .url { flex: 1; font-size: 0.78rem; color: var(--muted); background: var(--bg); padding: 5px 12px; border-radius: 20px; }
+  .preview-bar button { font-size: 0.78rem; padding: 6px 13px; border: 1px solid var(--line); background: transparent; color: var(--text); border-radius: 8px; cursor: pointer; }
+  .preview-bar button:hover { background: #24242f; }
+  iframe { flex: 1; border: none; background: #fff; }
+  .empty { flex: 1; display: flex; align-items: center; justify-content: center; flex-direction: column; color: #bbb; text-align: center; padding: 40px; }
+  .empty .big { font-size: 3rem; margin-bottom: 14px; }
+  .spinner { width: 40px; height: 40px; border: 4px solid #eee; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.6); backdrop-filter: blur(3px); display: none; align-items: center; justify-content: center; z-index: 100; }
+  .overlay.open { display: flex; }
+  .catalog { width: min(880px, 92vw); max-height: 86vh; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; }
+  .catalog-top { padding: 18px 24px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; }
+  .catalog-top h2 { font-size: 1.15rem; font-weight: 800; }
+  .catalog-top h2 span { color: var(--accent); }
+  .catalog-top .sub { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+  .close-x { background: #24242f; border: 1px solid var(--line); color: var(--text); width: 34px; height: 34px; border-radius: 9px; cursor: pointer; font-size: 1.1rem; }
+  .close-x:hover { background: #2f2f3d; }
+  .search { padding: 14px 24px 0; }
+  .search input { width: 100%; background: #24242f; border: 1px solid var(--line); border-radius: 11px; color: var(--text); padding: 11px 14px; font: inherit; font-size: 0.9rem; }
+  .search input:focus { outline: none; border-color: var(--accent); }
+  .catalog-body { overflow-y: auto; padding: 16px 24px 24px; }
+  .cat-group h3 { font-size: 0.82rem; text-transform: uppercase; letter-spacing: 0.5px; color: var(--muted); margin: 18px 0 10px; }
+  .niche-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .niche { display: flex; align-items: center; gap: 10px; padding: 12px 13px; background: #24242f; border: 1px solid var(--line); border-radius: 12px; cursor: pointer; transition: 0.13s; }
+  .niche:hover { border-color: var(--accent); background: #2c2c3a; transform: translateY(-1px); }
+  .niche .ico { font-size: 1.4rem; }
+  .niche .nm { font-size: 0.86rem; font-weight: 600; }
+
+  .proj { display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: #24242f; border: 1px solid var(--line); border-radius: 12px; margin-bottom: 10px; }
+  .proj .pinfo { flex: 1; min-width: 0; }
+  .proj .ptitle { font-size: 0.92rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .proj .pmeta { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+  .proj .pmeta a { color: #27c93f; text-decoration: none; }
+  .proj button { font-size: 0.78rem; padding: 8px 13px; border-radius: 9px; border: none; cursor: pointer; font-weight: 600; }
+  .proj .open { background: var(--accent); color: #fff; }
+  .proj .del { background: transparent; color: var(--muted); border: 1px solid var(--line); }
+  .proj .del:hover { color: #ff6b6b; border-color: #ff6b6b; }
+  .works-empty { color: var(--muted); text-align: center; padding: 40px 20px; }
+
+  .auth-inp { width: 100%; background: #24242f; border: 1px solid var(--line); border-radius: 11px; color: var(--text); padding: 12px 14px; font: inherit; font-size: 0.9rem; margin-bottom: 10px; }
+  .auth-inp:focus { outline: none; border-color: var(--accent); }
+  .auth-submit { width: 100%; background: #3730a3; color: #fff; border: none; border-radius: 11px; padding: 13px; font-weight: 700; font-size: 0.95rem; cursor: pointer; }
+  .auth-submit:hover { background: #2f2a8f; }
+  .auth-switch { text-align: center; font-size: 0.84rem; color: var(--muted); margin-top: 14px; }
+  .auth-switch a { color: var(--accent); cursor: pointer; font-weight: 600; }
+  .cab-stat { background: #24242f; border: 1px solid var(--line); border-radius: 12px; padding: 16px; text-align: center; font-size: 0.9rem; margin-bottom: 16px; }
+  .cab-stat b { color: #27c93f; font-size: 1.4rem; display: block; }
+
+  .plan-card { background: linear-gradient(135deg, #1e2a1f, #16201a); border: 1px solid #2f6a3f; border-radius: 16px; padding: 22px; text-align: center; }
+  .plan-name { font-size: 0.9rem; color: var(--muted); text-transform: uppercase; letter-spacing: 1px; }
+  .plan-price { font-size: 2.6rem; font-weight: 900; color: #27c93f; margin: 6px 0 14px; }
+  .plan-price span { font-size: 1rem; color: var(--muted); font-weight: 600; }
+  .plan-feats { list-style: none; text-align: left; max-width: 300px; margin: 0 auto; }
+  .plan-feats li { font-size: 0.88rem; padding: 6px 0 6px 26px; position: relative; }
+  .plan-feats li::before { content: "✓"; position: absolute; left: 0; color: #27c93f; font-weight: 800; }
+  .pay-block { margin-top: 18px; }
+  .pay-step { font-size: 0.88rem; line-height: 1.5; margin: 14px 0 8px; }
+  .pay-num { display: flex; align-items: center; gap: 10px; background: #24242f; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; }
+  .pay-num span { flex: 1; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.5px; }
+  .pay-num button { background: var(--accent); color: #fff; border: none; border-radius: 8px; padding: 8px 14px; font-size: 0.8rem; cursor: pointer; font-weight: 600; }
+  .pay-logo { text-align: center; color: #27c93f; font-weight: 700; margin-top: 8px; font-size: 0.85rem; }
+  .pay-confirm { display: block; text-align: center; margin-top: 10px; background: #25D366; color: #08220f; font-weight: 800; padding: 14px; border-radius: 12px; text-decoration: none; font-size: 0.95rem; }
+  .pay-confirm:hover { background: #1fc15c; }
+
+  #supportBtn { position: fixed; left: 22px; bottom: 22px; z-index: 200; width: 56px; height: 56px; border-radius: 50%; background: #25D366; display: flex; align-items: center; justify-content: center; box-shadow: 0 8px 24px rgba(37,211,102,0.45); animation: pulseWa 2s infinite; transition: transform 0.15s; }
+  #supportBtn:hover { transform: scale(1.08); }
+  @keyframes pulseWa { 0% { box-shadow: 0 8px 24px rgba(37,211,102,0.45), 0 0 0 0 rgba(37,211,102,0.5); } 70% { box-shadow: 0 8px 24px rgba(37,211,102,0.45), 0 0 0 16px rgba(37,211,102,0); } 100% { box-shadow: 0 8px 24px rgba(37,211,102,0.45), 0 0 0 0 rgba(37,211,102,0); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="chat">
+    <div class="chat-head">
+      <div>
+        <h1>BAYMA <span>AI</span> Studio</h1>
+        <p>Опиши свой бизнес — ИИ соберёт сайт</p>
+      </div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
+        <button class="catalog-btn" id="accountBtn" style="background:#3730a3;color:#fff">👤 Войти</button>
+        <button class="catalog-btn" id="payBtn" style="background:#27c93f;color:#08220f;display:none">💳 Оплата</button>
+        <button class="catalog-btn" id="worksBtn" style="background:#24242f;color:var(--text);border:1px solid var(--line)">📁 Работы</button>
+        <button class="catalog-btn" id="catalogBtn">📚 Каталог</button>
+      </div>
+    </div>
+    <div class="tpl-row" id="tplRow"></div>
+    <div class="msgs" id="msgs">
+      <div class="msg sys">Нажми «📚 Каталог» и выбери свою нишу — ИИ уже знает, как сделать идеальный сайт для неё. Останется вписать название и контакты.</div>
+    </div>
+    <div class="composer">
+      <div class="attach-bar" id="attachBar"></div>
+      <div class="attach-actions">
+        <button type="button" id="logoBtn">🏷 Лого</button>
+        <button type="button" id="photoBtn">🖼 Фото</button>
+      </div>
+      <textarea id="input" placeholder="Расскажи о бизнесе: название, город, что предлагаешь, телефон…"></textarea>
+      <button class="send" id="send">✨ Создать сайт</button>
+      <div id="genBadge" class="gen-badge"></div>
+      <a class="founder-help" href="https://wa.me/996508006016?text=Здравствуйте!%20Нужна%20помощь%20с%20платформой%20BAYMA" target="_blank">Нужна помощь? <b>Написать основателю →</b></a>
+      <input type="file" id="logoInput" accept="image/*" hidden />
+      <input type="file" id="photoInput" accept="image/*" multiple hidden />
+    </div>
+  </div>
+
+  <div class="preview">
+    <div class="preview-bar">
+      <span class="dot" style="background:#ff5f56"></span>
+      <span class="dot" style="background:#ffbd2e"></span>
+      <span class="dot" style="background:#27c93f"></span>
+      <span class="url" id="urlBar">твой-сайт.kg</span>
+      <button id="downloadBtn" disabled>↓ Скачать HTML</button>
+      <button id="publishBtn" disabled style="background:#27c93f;color:#08220f;border-color:#27c93f;font-weight:700">🚀 Опубликовать</button>
+    </div>
+    <div class="empty" id="empty">
+      <div class="big">🌐</div>
+      <div>Здесь появится твой сайт</div>
+    </div>
+    <iframe id="frame" style="display:none"></iframe>
+  </div>
+</div>
+
+<!-- МОДАЛКА ВХОД / РЕГИСТРАЦИЯ -->
+<div class="overlay" id="authOverlay">
+  <div class="catalog" style="width:min(400px,92vw)">
+    <div class="catalog-top">
+      <div>
+        <h2 id="authTitle">Вход</h2>
+        <div class="sub" id="authSub">Войдите в свой личный кабинет</div>
+      </div>
+      <button class="close-x" id="closeAuth">✕</button>
+    </div>
+    <div class="catalog-body">
+      <input id="authName" class="auth-inp" placeholder="Ваше имя" style="display:none" />
+      <input id="authLogin" class="auth-inp" placeholder="Телефон или email" />
+      <input id="authPass" class="auth-inp" type="password" placeholder="Пароль" />
+      <div id="authMsg" style="font-size:0.82rem;text-align:center;min-height:18px;margin:4px 0"></div>
+      <button id="authSubmit" class="auth-submit">Войти</button>
+      <div class="auth-switch">Нет аккаунта? <a id="authToggle">Регистрация</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ЛИЧНОГО КАБИНЕТА -->
+<div class="overlay" id="cabinetOverlay">
+  <div class="catalog" style="width:min(400px,92vw)">
+    <div class="catalog-top">
+      <div>
+        <h2>👤 <span id="cabName"></span></h2>
+        <div class="sub" id="cabLogin"></div>
+      </div>
+      <button class="close-x" id="closeCab">✕</button>
+    </div>
+    <div class="catalog-body">
+      <div class="cab-stat" id="cabStat">Загрузка…</div>
+      <button class="catalog-btn" id="cabWorks" style="width:100%;margin-bottom:10px">📁 Мои сайты</button>
+      <button class="catalog-btn" id="logoutBtn" style="width:100%;background:#24242f;border:1px solid var(--line);color:var(--text)">Выйти</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛКА ОПЛАТЫ -->
+<div class="overlay" id="payOverlay">
+  <div class="catalog" style="width:min(500px,92vw)">
+    <div class="catalog-top">
+      <div>
+        <h2>💳 <span>Оплата</span></h2>
+        <div class="sub">Через MBank — быстро и удобно</div>
+      </div>
+      <button class="close-x" id="closePay">✕</button>
+    </div>
+    <div class="catalog-body">
+      <div class="plan-card">
+        <div class="plan-name">Один сайт</div>
+        <div class="plan-price">5000 <span>сом</span></div>
+        <ul class="plan-feats">
+          <li>Генерация сайта с ИИ</li>
+          <li>Публикация и своя ссылка в интернете</li>
+          <li>Фото, анимации, кнопка WhatsApp</li>
+          <li>Поддержка основателя</li>
+        </ul>
+      </div>
+      <div class="pay-block">
+        <div class="pay-step"><b>Шаг 1.</b> Откройте приложение MBank → «Переводы по номеру» и переведите <b>5000 сом</b> на номер:</div>
+        <div class="pay-num"><span id="mbankNum">+996 508 006016</span><button id="copyNum">Копировать</button></div>
+        <div class="pay-logo">🏦 MBank</div>
+        <div class="pay-step"><b>Шаг 2.</b> Нажмите кнопку и отправьте чек — мы активируем доступ:</div>
+        <a class="pay-confirm" href="https://wa.me/996508006016?text=Здравствуйте!%20Я%20оплатил(а)%205000%20сом%20за%20сайт%20на%20MBank.%20Отправляю%20чек." target="_blank">✅ Я оплатил — отправить чек</a>
+        <div class="pay-step" style="margin-top:18px"><b>Шаг 3.</b> Получили код доступа от основателя? Введите его, чтобы опубликовать:</div>
+        <div class="pay-num"><input id="codeInput" placeholder="BAYMA-XXXXXXXX" style="flex:1;background:transparent;border:none;color:var(--text);font:inherit;font-size:1rem;font-weight:700;letter-spacing:1px;outline:none;text-transform:uppercase" /><button id="unlockBtn">Разблокировать</button></div>
+        <div id="unlockMsg" style="font-size:0.82rem;margin-top:8px;text-align:center"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- КНОПКА СВЯЗИ С ВЛАДЕЛЬЦЕМ ПЛАТФОРМЫ -->
+<a href="https://wa.me/996508006016?text=Здравствуйте!%20Пишу%20с%20платформы%20BAYMA%20AI%20Studio" target="_blank" id="supportBtn" title="Связаться с нами в WhatsApp">
+  <svg viewBox="0 0 32 32" width="28" height="28" fill="#fff"><path d="M16 .4C7.4.4.5 7.3.5 15.9c0 2.8.7 5.4 2 7.8L.4 31.6l8.1-2.1c2.3 1.2 4.8 1.9 7.5 1.9 8.6 0 15.5-6.9 15.5-15.5S24.6.4 16 .4zm0 28.3c-2.4 0-4.7-.6-6.7-1.8l-.5-.3-4.8 1.3 1.3-4.7-.3-.5c-1.3-2.1-2-4.5-2-7 0-7.1 5.8-12.9 12.9-12.9s12.9 5.8 12.9 12.9-5.8 12.9-12.8 12.9zm7.1-9.6c-.4-.2-2.3-1.1-2.6-1.3-.3-.1-.6-.2-.9.2s-1 1.3-1.2 1.5c-.2.2-.4.3-.8.1s-1.6-.6-3.1-1.9c-1.1-1-1.9-2.3-2.1-2.7s0-.6.2-.8c.2-.2.4-.4.5-.7.2-.2.2-.4.4-.7.1-.3.1-.5 0-.7s-.9-2.2-1.3-3c-.3-.7-.6-.6-.9-.7h-.7c-.2 0-.6.1-1 .5C7.5 9.7 7 10.6 7 12.5s1.4 3.7 1.6 4c.2.3 2.8 4.2 6.7 5.9.9.4 1.7.6 2.2.8.9.3 1.8.3 2.4.2.7-.1 2.3-.9 2.6-1.9.3-.9.3-1.7.2-1.9-.1-.1-.3-.2-.6-.4z"/></svg>
+</a>
+
+<!-- МОДАЛКА «МОИ РАБОТЫ» -->
+<div class="overlay" id="worksOverlay">
+  <div class="catalog">
+    <div class="catalog-top">
+      <div>
+        <h2>Мои <span>работы</span></h2>
+        <div class="sub">Открой проект и продолжи с того места, где остановился</div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="catalog-btn" id="newProjectBtn" style="background:var(--accent)">➕ Новый сайт</button>
+        <button class="close-x" id="closeWorks">✕</button>
+      </div>
+    </div>
+    <div class="catalog-body" id="worksBody"></div>
+  </div>
+</div>
+
+<div class="overlay" id="overlay">
+  <div class="catalog">
+    <div class="catalog-top">
+      <div>
+        <h2>Каталог <span>ниш</span></h2>
+        <div class="sub" id="catalogSub">Готовые сферы бизнеса — у каждой свой промт для идеального сайта</div>
+      </div>
+      <button class="close-x" id="closeX">✕</button>
+    </div>
+    <div class="search"><input id="nicheSearch" placeholder="🔍 Поиск ниши: кафе, мойка, барбершоп…" /></div>
+    <div class="catalog-body" id="catalogBody"></div>
+  </div>
+</div>
+
+<script>
+  const TEMPLATES = {
+    red: "🔴 Алый", dark: "🟣 Тёмный премиум", minimal: "⚪ Минимал", warm: "🟤 Тёплый крем",
+    ocean: "🌊 Океан", sunset: "🌅 Закат", forest: "🌿 Эко-лес", gold: "👑 Чёрное золото",
+    mono: "◾ Графит", neon: "💜 Неон",
+  };
+
+  // 53 ниши. tpl — рекомендуемый стиль. seed — текст в поле (пользователь дорабатывает).
+  // brief — готовый промт ниши: как должен выглядеть идеальный сайт (ИИ получает его при генерации).
+  const NICHES = [
+    // Еда и напитки
+    { cat:"🍽 Еда и напитки", ico:"☕", nm:"Кофейня", tpl:"warm",
+      seed:"Кофейня «Название» в Бишкеке. Спешелти-кофе, десерты, кофе навынос. Часы 8:00–21:00. Телефон: ",
+      brief:"Атмосферный сайт кофейни. Герой — крупное фото чашки кофе/латте-арта с медленным зумом. Секция меню с фото-карточками напитков (цены), блок «о нас» с тёплым текстом и фото интерьера, галерея фото зала и десертов, отзывы гостей, блок с режимом работы и адресом, карта-заглушка, кнопка «Забронировать столик». Анимации: появление карточек меню снизу, 3D-наклон фото при наведении, плавный аромат-пар над чашкой." },
+    { cat:"🍽 Еда и напитки", ico:"🍽", nm:"Кафе", tpl:"warm",
+      seed:"Кафе «Название» в [город]. Домашняя кухня, уютная атмосфера, для семей. Телефон: ",
+      brief:"Уютный сайт кафе. Герой — фото зала/блюда с приглашением. Меню по категориям с фото и ценами, галерея фото еды и интерьера, блок преимуществ (свежесть, атмосфера, банкеты), отзывы, форма брони столика, контакты и карта. Анимации появления секций, hover-эффект на фото блюд." },
+    { cat:"🍽 Еда и напитки", ico:"🥂", nm:"Ресторан", tpl:"minimal",
+      seed:"Ресторан «Название» в Бишкеке. Авторская кухня, банкеты, ужины. Телефон: ",
+      brief:"Элегантный премиум-сайт ресторана. Полноэкранный герой с тёмным фото блюда/зала и тонкой типографикой. Разделы: атмосфера, меню от шефа с изящными фото-карточками, винная карта, галерея, банкеты и события, бронирование столика, контакты. Анимации: плавное появление, параллакс фона, утончённые hover-эффекты." },
+    { cat:"🍽 Еда и напитки", ico:"🥐", nm:"Пекарня / кондитерская", tpl:"warm",
+      seed:"Пекарня «Название». Свежий хлеб, торты на заказ, выпечка. Телефон: ",
+      brief:"Аппетитный сайт пекарни. Герой — макро-фото свежей выпечки. Витрина товаров с фото и ценами, конструктор/форма заказа торта, блок «печём каждое утро», галерея, отзывы, доставка, контакты. Анимации появления карточек, мягкий 3D-наклон, счётчик «довольных клиентов»." },
+    { cat:"🍽 Еда и напитки", ico:"🍕", nm:"Пиццерия", tpl:"red",
+      seed:"Пиццерия «Название». Пицца на дровах, доставка за 40 мин. Телефон: ",
+      brief:"Яркий продающий сайт пиццерии. Герой — сочное фото пиццы с вращением и кнопкой «Заказать». Меню пицц с фото, размерами и ценами, акции/комбо, блок «доставка 40 мин», галерея, отзывы, форма заказа/корзина-заглушка. Анимации: вращающаяся пицца, всплытие карточек, пульсация кнопки заказа." },
+    { cat:"🍽 Еда и напитки", ico:"🍣", nm:"Суши-бар", tpl:"dark",
+      seed:"Суши-бар «Название». Свежие роллы и сеты, доставка. Телефон: ",
+      brief:"Стильный тёмный сайт суши. Герой — эффектное фото сетов на тёмном фоне с подсветкой. Меню роллов/сетов с фото и ценами, популярные комбо, блок свежести и доставки, галерея, отзывы, заказ. Анимации: неоновое свечение, появление карточек, 3D-наклон фото роллов." },
+    { cat:"🍽 Еда и напитки", ico:"🌯", nm:"Шаурма / фастфуд", tpl:"red",
+      seed:"Шаурма «Название». Сочная шаурма, бургеры, доставка. Телефон: ",
+      brief:"Энергичный сайт фастфуда. Крупный герой с фото шаурмы/бургера и яркой кнопкой. Меню с фото и ценами, акции, комбо-наборы, блок «быстро и сытно», галерея, заказ/доставка. Анимации: динамичное появление, hover-увеличение фото, пульсирующий CTA." },
+    { cat:"🍽 Еда и напитки", ico:"🍲", nm:"Чайхана / нац. кухня", tpl:"warm",
+      seed:"Чайхана «Название». Плов, лагман, манты, бешбармак. Зал для торжеств. Телефон: ",
+      brief:"Колоритный сайт чайханы с национальным акцентом. Герой — фото плова/дастархана. Меню нац. блюд с фото и ценами, блок «зал для торжеств» с фото, галерея, традиции и атмосфера, бронирование банкета, контакты. Тёплые анимации появления, орнаментальные акценты, 3D-наклон фото блюд." },
+    { cat:"🍽 Еда и напитки", ico:"🥗", nm:"Столовая", tpl:"warm",
+      seed:"Столовая «Название». Домашние обеды, бизнес-ланчи. Телефон: ",
+      brief:"Простой аппетитный сайт столовой. Герой с фото комплексного обеда. Меню дня/недели с ценами, блок «по-домашнему и недорого», фото зала и блюд, бизнес-ланчи, адрес и часы. Лёгкие анимации появления, hover на карточках меню." },
+    { cat:"🍽 Еда и напитки", ico:"🛵", nm:"Доставка еды", tpl:"red",
+      seed:"Доставка еды «Название» по [город]. Разные кухни, быстрая доставка. Телефон: ",
+      brief:"Сайт-витрина сервиса доставки. Герой с фото еды и кнопкой «Заказать». Категории кухонь карточками, популярные блюда с фото/ценами, как работает доставка (3 шага), зоны и время, отзывы, форма заказа. Анимации: появление карточек, анимированные шаги, 3D-наклон фото." },
+
+    // Авто
+    { cat:"🚗 Авто", ico:"🚿", nm:"Автомойка", tpl:"dark",
+      seed:"Автомойка «Название» в [город]. Мойка, химчистка, полировка. Телефон: ",
+      brief:"Технологичный тёмный сайт автомойки. Герой — эффектное фото блестящего авто в каплях воды с подсветкой. Услуги карточками (мойка, химчистка, полировка) с ценами, до/после галерея, преимущества (быстро, без очередей), форма онлайн-записи с выбором времени, контакты и карта. Анимации: блеск/глянец, появление карточек, 3D-наклон, счётчики помытых машин." },
+    { cat:"🚗 Авто", ico:"🔧", nm:"Автосервис / СТО", tpl:"dark",
+      seed:"Автосервис «Название». Ремонт двигателя, ходовой, диагностика. Телефон: ",
+      brief:"Надёжный тёмный сайт СТО. Герой с фото сервиса/мастера. Услуги ремонта карточками с ценами, диагностика, блок «опытные мастера и гарантия», фото работ, отзывы, онлайн-запись на ремонт, контакты и карта. Анимации появления, hover на услугах, анимированные счётчики (лет на рынке, авто отремонтировано)." },
+    { cat:"🚗 Авто", ico:"🛞", nm:"Шиномонтаж", tpl:"dark",
+      seed:"Шиномонтаж «Название». Смена резины, балансировка, хранение шин. Телефон: ",
+      brief:"Чёткий сайт шиномонтажа. Герой с фото колеса/шин. Услуги с ценами и временем, сезонные акции, блок «без очереди, 15 минут», хранение шин, запись онлайн, контакты. Анимации: вращающееся колесо, появление карточек, hover-эффекты." },
+    { cat:"🚗 Авто", ico:"⚙️", nm:"Автозапчасти", tpl:"dark",
+      seed:"Магазин автозапчастей «Название». Оригинал и аналоги, подбор по VIN. Телефон: ",
+      brief:"Сайт-каталог автозапчастей. Герой с поиском по марке/VIN. Популярные категории карточками с фото, блок «подбор по VIN», преимущества (оригинал, гарантия, доставка), форма заявки на подбор, контакты. Анимации появления, hover на категориях, 3D-эффект карточек." },
+    { cat:"🚗 Авто", ico:"🚙", nm:"Автосалон", tpl:"dark",
+      seed:"Автосалон «Название». Продажа авто, кредит, trade-in. Телефон: ",
+      brief:"Премиальный сайт автосалона. Полноэкранный герой с фото авто. Каталог машин карточками (фото, цена, характеристики), блок «кредит и trade-in», преимущества, галерея, форма заявки/тест-драйва, контакты и карта. Анимации: эффектное появление, 3D-наклон карточек авто, плавный параллакс." },
+    { cat:"🚗 Авто", ico:"🔑", nm:"Прокат авто", tpl:"minimal",
+      seed:"Прокат авто «Название» в Бишкеке. Аренда посуточно, для туристов. Телефон: ",
+      brief:"Чистый сайт проката авто. Герой с фото авто на фоне гор/Иссык-Куля и формой брони (даты). Парк машин карточками (фото, цена/сутки, класс), как арендовать (3 шага), условия, отзывы туристов, форма бронирования, контакты. Анимации появления, hover на авто, 3D-эффект." },
+    { cat:"🚗 Авто", ico:"✨", nm:"Детейлинг / тонировка", tpl:"dark",
+      seed:"Детейлинг-студия «Название». Полировка, керамика, тонировка. Телефон: ",
+      brief:"Эффектный тёмный сайт детейлинга. Герой — глянцевое авто с бликами и подсветкой. Услуги (полировка, керамика, тонировка, химчистка) карточками с ценами, галерея до/после, блок премиум-качества, запись, контакты. Анимации: глянец/блики, появление, 3D-наклон, плавные переходы." },
+
+    // Красота и здоровье
+    { cat:"💇 Красота и здоровье", ico:"💈", nm:"Барбершоп", tpl:"dark",
+      seed:"Барбершоп «Название». Мужские стрижки, бороды. Телефон: ",
+      brief:"Брутальный тёмный сайт барбершопа. Герой — атмосферное фото стрижки/мастера. Услуги с ценами, мастера с фото, галерея работ, блок «мужская атмосфера», отзывы, онлайн-запись с выбором мастера и времени, контакты и карта. Анимации: появление снизу, 3D-наклон фото, hover-эффекты, счётчик клиентов." },
+    { cat:"💇 Красота и здоровье", ico:"💅", nm:"Салон красоты", tpl:"minimal",
+      seed:"Салон красоты «Название». Стрижки, окрашивание, макияж. Телефон: ",
+      brief:"Элегантный светлый сайт салона красоты. Герой с фото и нежной типографикой. Услуги карточками с ценами, мастера, портфолио/галерея работ, отзывы, акции, онлайн-запись, контакты. Плавные анимации появления, утончённые hover-эффекты, мягкий 3D-наклон фото." },
+    { cat:"💇 Красота и здоровье", ico:"💖", nm:"Ногтевая студия", tpl:"minimal",
+      seed:"Ногтевая студия «Название». Маникюр, педикюр, дизайн. Телефон: ",
+      brief:"Нежный сайт ногтевой студии. Герой с фото красивого маникюра. Услуги и цены, портфолио дизайнов сеткой фото, мастера, стерильность/уют, отзывы, запись, контакты. Анимации: плавное появление, hover-зум фото, мягкий 3D." },
+    { cat:"💇 Красота и здоровье", ico:"🧴", nm:"Косметология", tpl:"minimal",
+      seed:"Клиника косметологии «Название». Чистки, инъекции, аппаратные процедуры. Телефон: ",
+      brief:"Чистый медицинский сайт косметологии. Герой с ухоженным фото и доверительной подачей. Процедуры карточками с ценами, врачи-косметологи с дипломами, до/после галерея, отзывы, безопасность и сертификаты, запись на консультацию, контакты. Сдержанные анимации появления, hover-эффекты." },
+    { cat:"💇 Красота и здоровье", ico:"💆", nm:"Массажный салон", tpl:"warm",
+      seed:"Массажный салон «Название». Лечебный, расслабляющий, спортивный массаж. Телефон: ",
+      brief:"Спокойный сайт массажного салона. Герой с умиротворяющим фото. Виды массажа карточками с ценами и длительностью, блок «расслабление и здоровье», фото кабинетов, отзывы, запись, контакты. Мягкие плавные анимации, тёплые тона, лёгкий 3D-наклон." },
+    { cat:"💇 Красота и здоровье", ico:"🦷", nm:"Стоматология", tpl:"minimal",
+      seed:"Стоматология «Название». Лечение, имплантация, отбеливание, без боли. Телефон: ",
+      brief:"Доверительный медицинский сайт стоматологии. Герой со светлым фото улыбки/клиники. Услуги с ценами, врачи с опытом, блок «без боли, современное оборудование», до/после, отзывы, акции, запись на приём, контакты и карта. Чистые анимации появления, счётчики (пациентов, лет), hover-эффекты." },
+    { cat:"💇 Красота и здоровье", ico:"🏋️", nm:"Фитнес-зал", tpl:"red",
+      seed:"Фитнес-зал «Название». Тренажёры, групповые занятия, тренеры. Телефон: ",
+      brief:"Энергичный сайт фитнес-зала. Мощный герой с фото тренировки и кнопкой «Пробное занятие». Абонементы/тарифы карточками с ценами, направления, тренеры с фото, расписание, галерея зала, отзывы, форма пробного занятия. Динамичные анимации, счётчики, 3D-наклон карточек, пульсация CTA." },
+    { cat:"💇 Красота и здоровье", ico:"🧘", nm:"Йога / танцы студия", tpl:"warm",
+      seed:"Студия «Название». Йога, танцы, растяжка для всех уровней. Телефон: ",
+      brief:"Гармоничный сайт студии йоги/танцев. Герой со спокойным фото. Направления карточками, расписание, инструкторы, абонементы, фото-галерея зала, отзывы, запись на пробное, контакты. Плавные мягкие анимации появления, лёгкий параллакс, hover-эффекты." },
+    { cat:"💇 Красота и здоровье", ico:"♨️", nm:"Спа / хаммам", tpl:"warm",
+      seed:"Спа-центр «Название». Хаммам, сауна, массаж, уход за телом. Телефон: ",
+      brief:"Премиум-сайт спа. Полноэкранный герой с атмосферным фото (свечи, пар, вода). Программы и пакеты с ценами, виды процедур, фото интерьеров, подарочные сертификаты, отзывы, бронирование, контакты. Мягкие плавные анимации, тёплое свечение, параллакс, 3D-наклон фото." },
+    { cat:"💇 Красота и здоровье", ico:"💊", nm:"Аптека", tpl:"minimal",
+      seed:"Аптека «Название». Лекарства, витамины, консультации, доставка. Телефон: ",
+      brief:"Аккуратный сайт аптеки. Герой с поиском препаратов. Категории (лекарства, витамины, уход) карточками, акции, блок «консультация фармацевта и доставка», адреса аптек с картой, контакты. Чистые анимации появления, hover на категориях." },
+
+    // Торговля
+    { cat:"🛍 Торговля", ico:"👗", nm:"Магазин одежды", tpl:"minimal",
+      seed:"Магазин одежды «Название». Женская/мужская одежда, новые коллекции. Телефон: ",
+      brief:"Стильный сайт-витрина одежды. Полноэкранный лукбук-герой с моделью. Каталог товаров карточками (фото, цена), новые коллекции, категории, блок о бренде, галерея образов, форма заказа/доставка, контакты, соцсети. Анимации: появление карточек, hover-смена фото, 3D-наклон, плавный параллакс." },
+    { cat:"🛍 Торговля", ico:"👟", nm:"Магазин обуви", tpl:"minimal",
+      seed:"Магазин обуви «Название». Обувь на сезон, бренды. Телефон: ",
+      brief:"Современный сайт-каталог обуви. Герой с эффектным фото кроссовок/обуви. Каталог карточками (фото, цена, размеры), категории, новинки, бренды, доставка и возврат, форма заказа, контакты. Анимации: 3D-вращение/наклон обуви, появление карточек, hover-зум." },
+    { cat:"🛍 Торговля", ico:"🛒", nm:"Продуктовый магазин", tpl:"warm",
+      seed:"Продуктовый магазин «Название». Свежие продукты, доставка на дом. Телефон: ",
+      brief:"Тёплый сайт продуктового. Герой с фото свежих продуктов и кнопкой заказа. Категории карточками, акции/скидки, блок «свежесть и доставка на дом», как заказать, зоны доставки, контакты. Лёгкие анимации появления, hover на категориях." },
+    { cat:"🛍 Торговля", ico:"📱", nm:"Электроника", tpl:"dark",
+      seed:"Магазин электроники «Название». Телефоны, ноутбуки, гаджеты, рассрочка. Телефон: ",
+      brief:"Технологичный тёмный сайт электроники. Эффектный герой с гаджетом и подсветкой. Каталог карточками (фото, цена, характеристики), хиты продаж, блок «рассрочка и гарантия», категории, доставка, форма заказа, контакты. Анимации: 3D-наклон товаров, неоновые акценты, появление карточек." },
+    { cat:"🛍 Торговля", ico:"💐", nm:"Цветочный магазин", tpl:"warm",
+      seed:"Цветочный магазин «Название». Букеты, доставка цветов. Телефон: ",
+      brief:"Красивый сайт цветочного. Герой с сочным фото букета. Витрина букетов карточками (фото, цена), категории (свадьба, день рождения), быстрая доставка, блок «соберём за час», отзывы, форма заказа, контакты. Нежные анимации появления, hover-зум, 3D-наклон букетов." },
+    { cat:"🛍 Торговля", ico:"💍", nm:"Ювелирный магазин", tpl:"dark",
+      seed:"Ювелирный магазин «Название». Золото, серебро, на заказ. Телефон: ",
+      brief:"Премиальный тёмный сайт ювелирки. Герой с крупным фото украшения и блеском. Каталог карточками (фото, цена), коллекции, изделия на заказ, блок качества и гарантии, галерея, форма заявки, контакты. Анимации: блеск/сияние, 3D-наклон, плавное появление, параллакс." },
+    { cat:"🛍 Торговля", ico:"💄", nm:"Магазин косметики", tpl:"minimal",
+      seed:"Магазин косметики «Название». Уход, декоративка, бренды, доставка. Телефон: ",
+      brief:"Эстетичный сайт-витрина косметики. Герой с красивым фото продукции. Каталог карточками (фото, цена), категории (уход, макияж), бренды, хиты, акции, доставка, форма заказа, контакты. Плавные анимации появления, hover-зум, мягкий 3D." },
+    { cat:"🛍 Торговля", ico:"🧸", nm:"Детские товары", tpl:"warm",
+      seed:"Магазин детских товаров «Название». Одежда, игрушки, всё для малышей. Телефон: ",
+      brief:"Тёплый дружелюбный сайт детских товаров. Яркий герой с фото. Категории карточками (одежда, игрушки, для новорождённых), новинки, акции, доставка, отзывы мам, форма заказа, контакты. Игривые анимации появления, hover-эффекты, мягкий 3D-наклон." },
+    { cat:"🛍 Торговля", ico:"🛋", nm:"Мебельный магазин", tpl:"minimal",
+      seed:"Мебельный магазин «Название». Мебель для дома и офиса, на заказ. Телефон: ",
+      brief:"Стильный сайт мебели. Полноэкранный герой с фото интерьера. Каталог карточками (фото, цена), категории комнат, мебель на заказ, блок «бесплатный замер», галерея проектов, форма заявки, контакты. Анимации: появление, 3D-наклон, параллакс интерьеров." },
+    { cat:"🛍 Торговля", ico:"🧱", nm:"Стройматериалы", tpl:"dark",
+      seed:"Магазин стройматериалов «Название». Всё для ремонта и стройки, доставка. Телефон: ",
+      brief:"Деловой сайт стройматериалов. Герой с фото и поиском. Категории карточками, популярные товары с ценами, блок «опт и доставка», преимущества (склад, цены), форма заявки/расчёта, контакты. Анимации появления, hover на категориях." },
+
+    // Услуги
+    { cat:"🛠 Услуги", ico:"🧹", nm:"Клининг / уборка", tpl:"minimal",
+      seed:"Клининговая компания «Название». Уборка квартир, офисов, после ремонта. Телефон: ",
+      brief:"Чистый свежий сайт клининга. Герой с фото сияющей чистоты и кнопкой. Услуги карточками с ценами (квартиры, офисы, после ремонта), до/после галерея, как работаем (шаги), преимущества, отзывы, форма заявки с расчётом, контакты. Анимации: появление, счётчики, hover-эффекты." },
+    { cat:"🛠 Услуги", ico:"🏗", nm:"Ремонт квартир", tpl:"dark",
+      seed:"Ремонт квартир «Название». Под ключ, дизайн, отделка, гарантия. Телефон: ",
+      brief:"Солидный сайт ремонта квартир. Полноэкранный герой с фото интерьера до/после. Услуги (под ключ, дизайн, отделка) с ценами, портфолио работ галереей, этапы работы, гарантия, отзывы, форма заявки на расчёт, контакты. Анимации: появление, 3D-наклон фото, счётчики объектов, параллакс." },
+    { cat:"🛠 Услуги", ico:"🔌", nm:"Сантехник / электрик", tpl:"red",
+      seed:"Услуги сантехника и электрика «Название». Срочный выезд, монтаж, ремонт. Телефон: ",
+      brief:"Понятный сайт услуг мастера. Герой с крупной кнопкой «Вызвать мастера». Услуги с ценами, блок «срочный выезд 24/7», преимущества (гарантия, опыт), отзывы, форма вызова, контакты. Динамичные анимации, пульсация кнопки вызова, появление карточек." },
+    { cat:"🛠 Услуги", ico:"🧵", nm:"Ателье / пошив", tpl:"warm",
+      seed:"Ателье «Название». Пошив и ремонт одежды, индивидуальный пошив. Телефон: ",
+      brief:"Уютный сайт ателье. Герой с фото мастерской/тканей. Услуги (пошив, ремонт, подгонка) с ценами, портфолио работ галереей, блок «индивидуальный пошив», отзывы, запись, контакты. Тёплые анимации появления, hover-зум фото, мягкий 3D." },
+    { cat:"🛠 Услуги", ico:"🧺", nm:"Химчистка / прачечная", tpl:"minimal",
+      seed:"Химчистка «Название». Чистка одежды, ковров, на дому. Телефон: ",
+      brief:"Аккуратный сайт химчистки. Герой с фото чистоты. Услуги с ценами (одежда, ковры, шторы), до/после, блок «забор и доставка на дом», сроки, отзывы, форма заявки, контакты. Чистые анимации появления, hover-эффекты." },
+    { cat:"🛠 Услуги", ico:"📲", nm:"Ремонт техники", tpl:"dark",
+      seed:"Сервис ремонта техники «Название». Телефоны, ноутбуки, бытовая техника, гарантия. Телефон: ",
+      brief:"Технологичный сайт сервиса. Герой с фото ремонта/гаджета. Услуги по типам устройств карточками с ценами, блок «диагностика бесплатно, гарантия», сроки, отзывы, форма заявки, контакты. Анимации: появление, 3D-наклон, счётчики ремонтов, hover-эффекты." },
+    { cat:"🛠 Услуги", ico:"📸", nm:"Фотограф / видеограф", tpl:"minimal",
+      seed:"Фотограф «Название». Свадьбы, love story, семейные съёмки. Телефон: ",
+      brief:"Сайт-портфолио фотографа. Полноэкранный герой с лучшим кадром. Большая галерея работ сеткой/мозаикой, виды съёмок с ценами (пакеты), обо мне, отзывы, бронирование даты, контакты и соцсети. Анимации: плавное появление фото, hover-зум, лёгкий параллакс, 3D-наклон." },
+    { cat:"🛠 Услуги", ico:"⚖️", nm:"Юридические услуги", tpl:"minimal",
+      seed:"Юридическая компания «Название». Консультации, суды, регистрация бизнеса. Телефон: ",
+      brief:"Строгий деловой сайт юристов. Герой с доверительным фото офиса/команды. Услуги карточками, блок «опыт и гарантия результата», команда юристов, кейсы/цифры, отзывы, форма заявки на консультацию, контакты. Сдержанные анимации появления, счётчики выигранных дел, hover-эффекты." },
+    { cat:"🛠 Услуги", ico:"📊", nm:"Бухгалтерские услуги", tpl:"minimal",
+      seed:"Бухгалтерское агентство «Название». Учёт, отчётность, налоги для бизнеса. Телефон: ",
+      brief:"Деловой сайт бухгалтерии. Герой с надёжной подачей и кнопкой. Услуги (учёт, отчётность, налоги) карточками с тарифами, блок «спокойствие за ваш бизнес», преимущества, отзывы клиентов, форма заявки, контакты. Чистые анимации появления, счётчики, hover-эффекты." },
+
+    // Образование и дети
+    { cat:"🎓 Образование и дети", ico:"🗣", nm:"Языковые курсы", tpl:"red",
+      seed:"Языковая школа «Название». Английский, турецкий, китайский для детей и взрослых. Телефон: ",
+      brief:"Продающий сайт языковой школы. Яркий герой с кнопкой «Пробный урок». Курсы/языки карточками с ценами, методика, преподаватели с фото, форматы (онлайн/офлайн), отзывы и результаты учеников, форма записи на пробный урок, контакты. Динамичные анимации, счётчики учеников, появление карточек, пульсация CTA." },
+    { cat:"🎓 Образование и дети", ico:"🧒", nm:"Детский сад / центр", tpl:"warm",
+      seed:"Детский развивающий центр «Название». Сад, подготовка к школе, кружки. Телефон: ",
+      brief:"Тёплый дружелюбный сайт детского центра. Яркий герой с фото счастливых детей. Программы карточками (сад, подготовка, кружки) с ценами, расписание, педагоги, фото-галерея занятий, безопасность, отзывы родителей, форма записи, контакты. Игривые мягкие анимации появления, hover-эффекты." },
+    { cat:"🎓 Образование и дети", ico:"💻", nm:"Онлайн-курсы / репетитор", tpl:"red",
+      seed:"Онлайн-курсы «Название». Обучение профессии/предмету, практика, сертификат. Телефон: ",
+      brief:"Конверсионный лендинг онлайн-курса. Сильный герой с оффером и кнопкой записи. Программа модулями, чему научитесь, преподаватели, формат и практика, отзывы и кейсы выпускников, тарифы, FAQ, форма записи, контакты. Динамичные анимации появления, счётчики, прогресс-бары, пульсация CTA." },
+    { cat:"🎓 Образование и дети", ico:"🚦", nm:"Автошкола", tpl:"red",
+      seed:"Автошкола «Название». Обучение вождению, категории A/B, инструкторы. Телефон: ",
+      brief:"Продающий сайт автошколы. Герой с фото авто/ученика и кнопкой записи. Тарифы и категории с ценами, этапы обучения, инструкторы, автопарк, блок «высокая сдача с первого раза», отзывы, форма записи, контакты. Динамичные анимации, счётчики выпускников, появление карточек." },
+
+    // Туризм и отдых
+    { cat:"🏨 Туризм и отдых", ico:"🏨", nm:"Гостиница / хостел", tpl:"dark",
+      seed:"Гостиница «Название» в [город]. Уютные номера, рядом с центром, для туристов. Телефон: ",
+      brief:"Атмосферный сайт гостиницы. Полноэкранный герой с фото номера/вида и формой брони (даты). Номера карточками (фото, цена/ночь, удобства), услуги отеля, фото-галерея, расположение с картой, отзывы гостей, бронирование, контакты. Анимации: плавное появление, 3D-наклон фото номеров, параллакс." },
+    { cat:"🏨 Туризм и отдых", ico:"🏔", nm:"Турагентство", tpl:"minimal",
+      seed:"Турагентство «Название». Туры на Иссык-Куль, по Кыргызстану и за рубеж. Телефон: ",
+      brief:"Вдохновляющий сайт турагентства. Полноэкранный герой с фото природы Кыргызстана. Туры карточками (фото, цена, длительность), направления (Иссык-Куль, горы, зарубеж), блок «всё включено», галерея, отзывы туристов, форма подбора тура, контакты. Анимации: параллакс пейзажей, появление карточек, 3D-наклон, hover-зум." },
+    { cat:"🏨 Туризм и отдых", ico:"💨", nm:"Кальянная / lounge", tpl:"dark",
+      seed:"Кальянная «Название». Атмосферный lounge, кальяны, музыка, чай. Телефон: ",
+      brief:"Атмосферный тёмный сайт кальянной. Герой с дымной атмосферой и подсветкой. Меню кальянов и чая с ценами, фото интерьера-lounge, события/музыка, блок атмосферы, бронь стола, отзывы, контакты. Анимации: дымка/свечение, плавное появление, 3D-наклон фото, неоновые акценты." },
+
+    // Цифровой паспорт
+    { cat:"🪪 Цифровой паспорт", ico:"🪪", nm:"AI Digital Passport", tpl:"dark",
+      seed:"Создай мой цифровой паспорт. ФИО: ; дата рождения: ; город: ; чем занимаюсь: ; интересы: ; достижения/проекты: ; страны, где был: ; соцсети: ",
+      brief:"PASSPORT_V1 — фиксированный премиальный шаблон «AI Digital Passport» (BAYEL OS). Дизайн неизменный: голограмма Земли, орбита мировых компаний, JARVIS, HUD-интерфейс, корабли и ИИ-роботы — меняются ТОЛЬКО данные человека (ФИО, дата рождения, город, статус, интересы, навыки, таймлайн, достижения, страны, соцсети, фото). Ультрапремиальный цифровой паспорт человека в эпоху ИИ. Не визитка, а официальная цифровая личность из 2050 года, которую изучают и люди, и ИИ-системы. Эмоция: «я увидел цифровую версию человека будущего». Стиль: Apple Human Interface + Tesla + Jarvis + Neuralink + OpenAI, cinematic futuristic, luxury technology, glassmorphism, голографический интерфейс, cyber premium. Палитра: чёрный, серебро, белый, electric blue (#0a84ff), неоновое свечение. 70% визуала, 30% текста, каждый экран — как кадр из голливудского фильма о будущем. Hero во весь экран: силуэт/3D-аватар человека в центре цифровой вселенной, вокруг — голограммы, нейросети, световые частицы, вращающиеся данные, AI-панели; рядом премиальный ИИ-ассистент, который «анализирует» владельца; на фоне город будущего (небоскрёбы, летающий транспорт, неоновые дороги, дроны). Эффекты: particle system на canvas, hologram scan, glow, неоновые отражения, parallax, плавные переходы, hover-анимации, движение камеры. Разделы: 1) Digital Identity (ФИО, фото, аватар, гражданство, языки, профессия, миссия, слоган); 2) AI Profile Analysis — навыки/достижения/интересы/проекты/цели/влияние в виде футуристических графиков и прогресс-баров; 3) Life Timeline — интерактивная анимированная линия жизни; 4) Achievements — награды, бизнесы, проекты, компании, кейсы карточками; 5) AI Knowledge Base — структурированная база знаний о человеке для ИИ; 6) Gallery — крупные фото как парящие голограммы, 3D-карточки, depth-эффект; 7) Social Universe — Telegram, Instagram, YouTube, LinkedIn, TikTok, WhatsApp светящимися иконками; 8) Future Goals — дорожная карта 2030/2040/2050; 9) Contact AI — вместо формы AI-консьерж, отвечающий от имени владельца. Реализация: один самодостаточный HTML-файл, тёмный фон, glassmorphism-панели (blur, тонкие светящиеся бордеры), электрик-синие акценты и градиенты, анимированный звёздный/частичный фон на canvas, можно подключить Three.js/particles через CDN — но сайт обязан полноценно работать и без внешних библиотек на чистом CSS/JS. Адаптивность обязательна." },
+  ];
+
+  let currentTpl = "red";
+  let currentBrief = "";   // готовый промт выбранной ниши
+  let history = [];
+  let lastHtml = "";
+  let currentProjectId = null;  // id текущего проекта (null = новый)
+  let publishedUrl = "";        // ссылка после публикации
+  let assets = { logo: null, photos: [] };  // загруженные пользователем лого и фото
+  let unlocked = true;  // временно: бесплатно — публикация всегда разрешена
+  let pendingPublish = false; // окно оплаты открыто ради публикации (а не лимита генераций)
+  let freeRemaining = null;   // остаток генераций (null = не залогинен/неизвестно)
+
+  const msgsEl = document.getElementById("msgs");
+  const inputEl = document.getElementById("input");
+  const sendBtn = document.getElementById("send");
+  const frame = document.getElementById("frame");
+  const empty = document.getElementById("empty");
+  const downloadBtn = document.getElementById("downloadBtn");
+  const publishBtn = document.getElementById("publishBtn");
+  const urlBar = document.getElementById("urlBar");
+  const overlay = document.getElementById("overlay");
+  const catalogBody = document.getElementById("catalogBody");
+  const nicheSearch = document.getElementById("nicheSearch");
+  const worksOverlay = document.getElementById("worksOverlay");
+  const worksBody = document.getElementById("worksBody");
+
+  const tplRow = document.getElementById("tplRow");
+  function renderTplButtons() {
+    tplRow.innerHTML = "";
+    Object.entries(TEMPLATES).forEach(([key, name]) => {
+      const b = document.createElement("button");
+      b.className = "tpl" + (key === currentTpl ? " active" : "");
+      b.textContent = name;
+      b.onclick = () => { currentTpl = key; renderTplButtons(); };
+      tplRow.appendChild(b);
+    });
+  }
+  renderTplButtons();
+  document.getElementById("catalogSub").textContent = `${NICHES.length} готовых ниш — у каждой свой промт для идеального сайта`;
+
+  function renderCatalog(filter = "") {
+    const f = filter.trim().toLowerCase();
+    const list = f ? NICHES.filter((n) => n.nm.toLowerCase().includes(f) || n.cat.toLowerCase().includes(f)) : NICHES;
+    const groups = {};
+    list.forEach((n) => { (groups[n.cat] ||= []).push(n); });
+    catalogBody.innerHTML = "";
+    if (!list.length) { catalogBody.innerHTML = '<div style="color:var(--muted);padding:30px;text-align:center">Ничего не найдено</div>'; return; }
+    Object.entries(groups).forEach(([cat, items]) => {
+      const g = document.createElement("div");
+      g.className = "cat-group";
+      g.innerHTML = `<h3>${cat}</h3>`;
+      const grid = document.createElement("div");
+      grid.className = "niche-grid";
+      items.forEach((n) => {
+        const card = document.createElement("div");
+        card.className = "niche";
+        card.innerHTML = `<span class="ico">${n.ico}</span><span class="nm">${n.nm}</span>`;
+        card.onclick = () => pickNiche(n);
+        grid.appendChild(card);
+      });
+      g.appendChild(grid);
+      catalogBody.appendChild(g);
+    });
+  }
+
+  function pickNiche(n) {
+    currentTpl = n.tpl;
+    currentBrief = n.brief;
+    renderTplButtons();
+    inputEl.value = n.seed;
+    overlay.classList.remove("open");
+    inputEl.focus();
+    addMsg("sys", `Ниша: ${n.ico} ${n.nm}. Промт для идеального сайта подключён, стиль «${TEMPLATES[n.tpl]}» подобран. Допиши название/город/телефон и нажми «Создать сайт».`);
+  }
+
+  document.getElementById("catalogBtn").onclick = () => { overlay.classList.add("open"); nicheSearch.value = ""; renderCatalog(); nicheSearch.focus(); };
+  document.getElementById("closeX").onclick = () => overlay.classList.remove("open");
+  overlay.onclick = (e) => { if (e.target === overlay) overlay.classList.remove("open"); };
+  nicheSearch.oninput = () => renderCatalog(nicheSearch.value);
+
+  function addMsg(role, text) {
+    const d = document.createElement("div");
+    d.className = "msg " + role;
+    d.textContent = text;
+    msgsEl.appendChild(d);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+    return d;
+  }
+
+  function showLoading() {
+    empty.style.display = "flex";
+    empty.innerHTML = '<div class="spinner"></div><div style="margin-top:16px">ИИ собирает сайт…</div><div style="margin-top:6px;font-size:0.8rem;color:#999">фото и анимации — это занимает ~30–60 сек</div>';
+    frame.style.display = "none";
+  }
+
+  function showSite(html) {
+    lastHtml = html;
+    frame.srcdoc = html;
+    frame.style.display = "block";
+    empty.style.display = "none";
+    downloadBtn.disabled = false;
+    publishBtn.disabled = false;
+  }
+
+  function addLinkMsg(text, url) {
+    const d = document.createElement("div");
+    d.className = "msg bot";
+    d.innerHTML = text + ' <a href="' + url + '" target="_blank" style="color:#27c93f;font-weight:700;word-break:break-all">' + url + "</a>";
+    msgsEl.appendChild(d);
+    msgsEl.scrollTop = msgsEl.scrollHeight;
+  }
+
+  publishBtn.onclick = () => {
+    if (!lastHtml) return;
+    doPublish();   // публикация бесплатна
+  };
+
+  async function doPublish() {
+    if (!lastHtml) return;
+    publishBtn.disabled = true;
+    publishBtn.textContent = "Публикую…";
+    addMsg("sys", "Публикую сайт в интернете, это занимает 10–25 секунд…");
+    try {
+      const r = await fetch("/api/deploy", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ html: lastHtml }),
+      });
+      const data = await r.json();
+      if (data.error) {
+        addMsg("bot", "⚠️ " + data.error);
+      } else {
+        publishedUrl = data.url;
+        urlBar.textContent = data.url.replace(/^https?:\/\//, "");
+        addLinkMsg("✅ Сайт опубликован! Ссылка (можно отправлять клиентам):", data.url);
+        window.open(data.url, "_blank");
+        persistProject();
+        // публикация бесплатна — без сброса доступа
+        if (codeInput) codeInput.value = "";
+      }
+    } catch (e) {
+      addMsg("bot", "⚠️ Ошибка публикации: " + e.message);
+    }
+    publishBtn.disabled = false;
+    publishBtn.textContent = "🚀 Опубликовать";
+  };
+
+  // ===== Аккаунты (вход, регистрация, кабинет) =====
+  let authToken = localStorage.getItem("bayma_token") || "";
+  let authName = localStorage.getItem("bayma_name") || "";
+  const authHeaders = (extra = {}) => (authToken ? { ...extra, Authorization: "Bearer " + authToken } : extra);
+
+  const accountBtn = document.getElementById("accountBtn");
+  const authOverlay = document.getElementById("authOverlay");
+  const cabinetOverlay = document.getElementById("cabinetOverlay");
+  const authNameEl = document.getElementById("authName");
+  const authLoginEl = document.getElementById("authLogin");
+  const authPassEl = document.getElementById("authPass");
+  const authMsg = document.getElementById("authMsg");
+  let authMode = "login";
+
+  function updateAccountUI() { accountBtn.textContent = authToken && authName ? "👤 " + authName : "👤 Войти"; }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    const reg = mode === "register";
+    document.getElementById("authTitle").textContent = reg ? "Регистрация" : "Вход";
+    document.getElementById("authSub").textContent = reg ? "Создайте аккаунт за минуту" : "Войдите в свой личный кабинет";
+    authNameEl.style.display = reg ? "block" : "none";
+    document.getElementById("authSubmit").textContent = reg ? "Зарегистрироваться" : "Войти";
+    document.getElementById("authToggle").textContent = reg ? "Войти" : "Регистрация";
+    document.querySelector("#authOverlay .auth-switch").firstChild.textContent = reg ? "Уже есть аккаунт? " : "Нет аккаунта? ";
+    authMsg.textContent = "";
+  }
+
+  accountBtn.onclick = () => { if (authToken) openCabinet(); else { setAuthMode("login"); authOverlay.classList.add("open"); } };
+  document.getElementById("closeAuth").onclick = () => authOverlay.classList.remove("open");
+  authOverlay.onclick = (e) => { if (e.target === authOverlay) authOverlay.classList.remove("open"); };
+  document.getElementById("authToggle").onclick = () => setAuthMode(authMode === "login" ? "register" : "login");
+
+  document.getElementById("authSubmit").onclick = async () => {
+    const login = authLoginEl.value.trim(), password = authPassEl.value, name = authNameEl.value.trim();
+    if (!login || !password) { authMsg.style.color = "#ff6b6b"; authMsg.textContent = "Заполните поля"; return; }
+    authMsg.style.color = "var(--muted)"; authMsg.textContent = "Подождите…";
+    try {
+      const d = await (await fetch(authMode === "register" ? "/api/register" : "/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ name, login, password }) })).json();
+      if (d.token) {
+        authToken = d.token; authName = d.name;
+        localStorage.setItem("bayma_token", authToken); localStorage.setItem("bayma_name", authName);
+        updateAccountUI();
+        authOverlay.classList.remove("open");
+        authLoginEl.value = ""; authPassEl.value = ""; authNameEl.value = "";
+        addMsg("sys", "Вы вошли как " + authName + ". Сайты сохраняются в личном кабинете.");
+        refreshUsage();
+      } else { authMsg.style.color = "#ff6b6b"; authMsg.textContent = "⚠️ " + (d.error || "Ошибка"); }
+    } catch (e) { authMsg.style.color = "#ff6b6b"; authMsg.textContent = "Ошибка сети"; }
+  };
+
+  async function openCabinet() {
+    cabinetOverlay.classList.add("open");
+    document.getElementById("cabName").textContent = authName;
+    document.getElementById("cabLogin").textContent = "";
+    const stat = document.getElementById("cabStat");
+    stat.innerHTML = "Загрузка…";
+    try {
+      const me = await (await fetch("/api/me", { headers: authHeaders() })).json();
+      if (me.login) document.getElementById("cabLogin").textContent = me.login;
+      const list = await (await fetch("/api/projects", { headers: authHeaders() })).json();
+      const published = list.filter((p) => p.url).length;
+      stat.innerHTML = `<b>${list.length}</b> сайтов создано · ${published} опубликовано`;
+    } catch (e) { stat.textContent = "—"; }
+  }
+  document.getElementById("closeCab").onclick = () => cabinetOverlay.classList.remove("open");
+  cabinetOverlay.onclick = (e) => { if (e.target === cabinetOverlay) cabinetOverlay.classList.remove("open"); };
+  document.getElementById("cabWorks").onclick = () => { cabinetOverlay.classList.remove("open"); worksOverlay.classList.add("open"); renderWorks(); };
+  document.getElementById("logoutBtn").onclick = async () => {
+    try { await fetch("/api/logout", { method: "POST", headers: authHeaders() }); } catch (_) {}
+    authToken = ""; authName = ""; localStorage.removeItem("bayma_token"); localStorage.removeItem("bayma_name");
+    updateAccountUI(); freeRemaining = null; updateGenBadge(); cabinetOverlay.classList.remove("open"); addMsg("sys", "Вы вышли из аккаунта.");
+  };
+
+  // Проверка токена при загрузке
+  (async () => {
+    updateAccountUI();
+    if (!authToken) return;
+    try {
+      const me = await (await fetch("/api/me", { headers: authHeaders() })).json();
+      if (me.id) { authName = me.name; localStorage.setItem("bayma_name", authName); updateAccountUI(); refreshUsage(); }
+      else { authToken = ""; authName = ""; localStorage.removeItem("bayma_token"); localStorage.removeItem("bayma_name"); updateAccountUI(); }
+    } catch (_) {}
+  })();
+
+  // ===== Мои работы (история проектов) =====
+  function projectTitle() {
+    const firstUser = history.find((m) => m.role === "user");
+    return firstUser ? firstUser.content.split("\n")[0].slice(0, 60) : "Без названия";
+  }
+
+  async function persistProject() {
+    if (!authToken) return; // не залогинен — проект не сохраняем
+    try {
+      const r = await fetch("/api/project/save", {
+        method: "POST", headers: authHeaders({ "content-type": "application/json" }),
+        body: JSON.stringify({ id: currentProjectId, title: projectTitle(), templateKey: currentTpl, brief: currentBrief, history, html: lastHtml, url: publishedUrl }),
+      });
+      const d = await r.json();
+      if (d.id) currentProjectId = d.id;
+    } catch (_) {}
+  }
+
+  function rebuildChat() {
+    msgsEl.innerHTML = "";
+    history.forEach((m) => {
+      if (m.role === "user") addMsg("user", m.content);
+      else addMsg("bot", "🌐 Сайт сгенерирован");
+    });
+  }
+
+  function startNewProject() {
+    currentProjectId = null; currentBrief = ""; publishedUrl = ""; lastHtml = "";
+    history = []; currentTpl = "red"; renderTplButtons();
+    assets = { logo: null, photos: [] }; renderAttachments();
+    msgsEl.innerHTML = "";
+    addMsg("sys", "Новый проект. Выбери нишу в «📚 Каталоге» или опиши бизнес в поле ниже.");
+    frame.style.display = "none"; empty.style.display = "flex";
+    empty.innerHTML = '<div class="big">🌐</div><div>Здесь появится твой сайт</div>';
+    downloadBtn.disabled = true; publishBtn.disabled = true;
+    urlBar.textContent = "твой-сайт.kg";
+    worksOverlay.classList.remove("open");
+  }
+
+  async function openProject(id) {
+    try {
+      const p = await (await fetch("/api/project/load", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ id }) })).json();
+      if (p.error) { alert(p.error); return; }
+      currentProjectId = p.id; currentTpl = p.templateKey || "red"; currentBrief = p.brief || "";
+      history = p.history || []; lastHtml = p.html || ""; publishedUrl = p.url || "";
+      renderTplButtons(); rebuildChat();
+      if (lastHtml) showSite(lastHtml);
+      if (publishedUrl) urlBar.textContent = publishedUrl.replace(/^https?:\/\//, "");
+      worksOverlay.classList.remove("open");
+      addMsg("sys", "Проект открыт. Продолжай — проси правки в чате или опубликуй заново.");
+    } catch (e) { alert("Ошибка открытия: " + e.message); }
+  }
+
+  async function renderWorks() {
+    if (!authToken) {
+      worksBody.innerHTML = '<div class="works-empty">Войдите в аккаунт, чтобы видеть и сохранять свои сайты.<br><br><button class="catalog-btn" id="worksLoginBtn" style="background:#3730a3;color:#fff">👤 Войти</button></div>';
+      const b = document.getElementById("worksLoginBtn");
+      if (b) b.onclick = () => { worksOverlay.classList.remove("open"); setAuthMode("login"); authOverlay.classList.add("open"); };
+      return;
+    }
+    worksBody.innerHTML = '<div class="works-empty">Загрузка…</div>';
+    let list = [];
+    try { list = await (await fetch("/api/projects", { headers: authHeaders() })).json(); } catch (_) {}
+    if (!list.length) { worksBody.innerHTML = '<div class="works-empty">Пока нет сохранённых работ.<br>Создай первый сайт — он появится здесь.</div>'; return; }
+    worksBody.innerHTML = "";
+    list.forEach((p) => {
+      const date = new Date(p.updatedAt).toLocaleString("ru-RU", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+      const row = document.createElement("div");
+      row.className = "proj";
+      const link = p.url ? `· <a href="${p.url}" target="_blank">${p.url.replace(/^https?:\/\//, "")}</a>` : "· не опубликован";
+      row.innerHTML = `<div class="pinfo"><div class="ptitle">${p.title || "Без названия"}</div><div class="pmeta">${date} ${link}</div></div>
+        <button class="open">Открыть</button><button class="del">🗑</button>`;
+      row.querySelector(".open").onclick = () => openProject(p.id);
+      row.querySelector(".del").onclick = async () => {
+        if (!confirm("Удалить этот проект?")) return;
+        await fetch("/api/project/delete", { method: "POST", headers: authHeaders({ "content-type": "application/json" }), body: JSON.stringify({ id: p.id }) });
+        if (p.id === currentProjectId) startNewProject();
+        renderWorks();
+      };
+      worksBody.appendChild(row);
+    });
+  }
+
+  // Оплата
+  const payOverlay = document.getElementById("payOverlay");
+  document.getElementById("payBtn").onclick = () => payOverlay.classList.add("open");
+  document.getElementById("closePay").onclick = () => payOverlay.classList.remove("open");
+  payOverlay.onclick = (e) => { if (e.target === payOverlay) payOverlay.classList.remove("open"); };
+  document.getElementById("copyNum").onclick = (e) => {
+    navigator.clipboard.writeText("+996508006016").then(() => { e.target.textContent = "Скопировано ✓"; setTimeout(() => (e.target.textContent = "Копировать"), 1500); });
+  };
+
+  const codeInput = document.getElementById("codeInput");
+  const unlockMsg = document.getElementById("unlockMsg");
+  document.getElementById("unlockBtn").onclick = async () => {
+    const code = codeInput.value.trim();
+    if (!code) { unlockMsg.style.color = "#ff6b6b"; unlockMsg.textContent = "Введите код"; return; }
+    unlockMsg.style.color = "var(--muted)"; unlockMsg.textContent = "Проверяю…";
+    try {
+      const d = await (await fetch("/api/unlock", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ code }) })).json();
+      if (d.ok) {
+        unlocked = true;
+        unlockMsg.style.color = "#27c93f";
+        unlockMsg.textContent = `✅ Код принят!${d.added ? " +" + d.added + " генераций." : ""} Можно публиковать.`;
+        publishBtn.textContent = "🚀 Опубликовать";
+        await refreshUsage();
+        setTimeout(() => {
+          payOverlay.classList.remove("open");
+          if (pendingPublish && lastHtml) doPublish();
+          pendingPublish = false;
+        }, 1000);
+      } else {
+        unlockMsg.style.color = "#ff6b6b"; unlockMsg.textContent = "⚠️ " + d.error;
+      }
+    } catch (e) { unlockMsg.style.color = "#ff6b6b"; unlockMsg.textContent = "Ошибка: " + e.message; }
+  };
+
+  document.getElementById("worksBtn").onclick = () => { worksOverlay.classList.add("open"); renderWorks(); };
+  document.getElementById("closeWorks").onclick = () => worksOverlay.classList.remove("open");
+  document.getElementById("newProjectBtn").onclick = startNewProject;
+  worksOverlay.onclick = (e) => { if (e.target === worksOverlay) worksOverlay.classList.remove("open"); };
+
+  // ===== Загрузка лого и фото =====
+  const logoInput = document.getElementById("logoInput");
+  const photoInput = document.getElementById("photoInput");
+  const attachBar = document.getElementById("attachBar");
+
+  function renderAttachments() {
+    attachBar.innerHTML = "";
+    const items = [];
+    if (assets.logo) items.push({ url: assets.logo, tag: "ЛОГО", kind: "logo" });
+    assets.photos.forEach((u, i) => items.push({ url: u, tag: "ФОТО", kind: "photo", idx: i }));
+    items.forEach((it) => {
+      const t = document.createElement("div");
+      t.className = "thumb";
+      t.innerHTML = `<img src="${it.url}"><span class="tag">${it.tag}</span><button class="rm">✕</button>`;
+      t.querySelector(".rm").onclick = () => {
+        if (it.kind === "logo") assets.logo = null;
+        else assets.photos.splice(it.idx, 1);
+        renderAttachments();
+      };
+      attachBar.appendChild(t);
+    });
+  }
+
+  function fileToDataUrl(file) {
+    return new Promise((res, rej) => {
+      const r = new FileReader();
+      r.onload = () => res(r.result);
+      r.onerror = rej;
+      r.readAsDataURL(file);
+    });
+  }
+
+  async function uploadFile(file) {
+    const dataUrl = await fileToDataUrl(file);
+    const r = await fetch("/api/upload", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ dataUrl }) });
+    const d = await r.json();
+    if (d.error) throw new Error(d.error);
+    return d.url;
+  }
+
+  document.getElementById("logoBtn").onclick = () => logoInput.click();
+  document.getElementById("photoBtn").onclick = () => photoInput.click();
+
+  logoInput.onchange = async () => {
+    if (!logoInput.files[0]) return;
+    try { assets.logo = await uploadFile(logoInput.files[0]); renderAttachments(); }
+    catch (e) { addMsg("bot", "⚠️ Лого: " + e.message); }
+    logoInput.value = "";
+  };
+
+  photoInput.onchange = async () => {
+    for (const f of photoInput.files) {
+      try { assets.photos.push(await uploadFile(f)); renderAttachments(); }
+      catch (e) { addMsg("bot", "⚠️ Фото: " + e.message); }
+    }
+    photoInput.value = "";
+  };
+
+  const genBadge = document.getElementById("genBadge");
+  function updateGenBadge() {
+    genBadge.classList.remove("zero"); genBadge.textContent = ""; return;  // временно: бесплатно, без лимита
+  }
+  async function refreshUsage() {
+    if (!authToken) { freeRemaining = null; updateGenBadge(); return; }
+    try { const me = await (await fetch("/api/me", { headers: authHeaders() })).json(); if (typeof me.remaining === "number") { freeRemaining = me.remaining; updateGenBadge(); } } catch (_) {}
+  }
+  function openPayForLimit() {
+    pendingPublish = false;
+    payOverlay.classList.add("open");
+    addMsg("sys", `Бесплатные генерации (${3}) закончились. Оплатите 5000 сом, получите код у основателя и введите его — добавится пакет генераций.`);
+  }
+
+  async function generate() {
+    const text = inputEl.value.trim();
+    if (!text) return;
+    if (!authToken) {
+      addMsg("sys", "Зарегистрируйтесь, чтобы создавать сайты — 3 генерации бесплатно.");
+      setAuthMode("register"); authOverlay.classList.add("open");
+      return;
+    }
+    if (freeRemaining !== null && freeRemaining <= 0) { openPayForLimit(); return; }
+    addMsg("user", text);
+    history.push({ role: "user", content: text });
+    inputEl.value = "";
+    sendBtn.disabled = true;
+    sendBtn.textContent = "Генерирую…";
+    showLoading();
+    try {
+      const r = await fetch("/api/generate", {
+        method: "POST",
+        headers: authHeaders({ "content-type": "application/json" }),
+        body: JSON.stringify({ templateKey: currentTpl, brief: currentBrief, assets, history }),
+      });
+      const data = await r.json();
+      if (data.needAuth) {
+        history.pop();
+        empty.style.display = "flex"; empty.innerHTML = '<div class="big">🌐</div><div>Здесь появится твой сайт</div>'; frame.style.display = "none";
+        setAuthMode("register"); authOverlay.classList.add("open");
+      } else if (data.limitReached) {
+        history.pop();
+        freeRemaining = 0; updateGenBadge();
+        empty.style.display = "flex"; empty.innerHTML = '<div class="big">🔒</div><div>Бесплатные генерации закончились</div>'; frame.style.display = "none";
+        openPayForLimit();
+      } else if (data.error) {
+        addMsg("bot", "⚠️ " + data.error);
+        empty.innerHTML = '<div class="big">⚠️</div><div>' + data.error + "</div>";
+      } else {
+        history.push({ role: "assistant", content: data.html });
+        showSite(data.html);
+        addMsg("bot", "Готово! Сайт справа — с фото и анимациями. Проси правки: «сделай ярче», «добавь блок с ценами», «другое фото в шапке».");
+        persistProject();
+        if (typeof data.remaining === "number") { freeRemaining = data.remaining; updateGenBadge(); }
+      }
+    } catch (e) {
+      addMsg("bot", "⚠️ Ошибка сети: " + e.message);
+    }
+    sendBtn.disabled = false;
+    sendBtn.textContent = "✨ Создать сайт";
+  }
+
+  sendBtn.onclick = generate;
+  inputEl.addEventListener("keydown", (e) => { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) generate(); });
+
+  downloadBtn.onclick = () => {
+    const blob = new Blob([lastHtml], { type: "text/html" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "site.html";
+    a.click();
+  };
+</script>
+</body>
+</html>
