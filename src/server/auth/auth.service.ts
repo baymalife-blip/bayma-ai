@@ -1,5 +1,6 @@
 // Регистрация, вход, выход, профиль + аутентификация запроса по Bearer-токену.
 import crypto from 'crypto';
+import { some, find } from 'lodash';
 import { UsersService } from '../users/users.service';
 import { HttpError } from '../common/http-error';
 import { getBearerToken } from '../common/http';
@@ -22,7 +23,7 @@ export class AuthService {
     }
     const users = this.users.load();
     const loginNorm = String(login).trim().toLowerCase();
-    if (Object.values(users).some((u) => u.login === loginNorm)) {
+    if (some(users, (u) => u.login === loginNorm)) {
       throw new HttpError(400, { error: 'Такой логин уже занят — попробуйте войти' });
     }
     const id = 'u' + Date.now() + Math.random().toString(36).slice(2, 7);
@@ -44,9 +45,7 @@ export class AuthService {
   login(dto: LoginDto): AuthResult {
     const { login, password } = dto;
     const users = this.users.load();
-    const u = Object.values(users).find(
-      (x) => x.login === String(login || '').trim().toLowerCase(),
-    );
+    const u = find(users, (x) => x.login === String(login || '').trim().toLowerCase());
     if (!u || u.pass !== this.users.hashPw(password || '', u.salt)) {
       throw new HttpError(401, { error: 'Неверный логин или пароль' });
     }

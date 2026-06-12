@@ -1,5 +1,6 @@
 // Движок ниши «Цифровой паспорт»: фиксированный дизайн, меняются только данные.
 import path from 'path';
+import { clamp, uniq, toUpper, toLower, toString } from 'lodash';
 import { StorageService } from '../common/storage.service';
 import { ClaudeService } from './claude.service';
 import type { Assets, ChatMessage, PassportData } from '../common/types';
@@ -33,8 +34,8 @@ const DEFAULT_MODULES = [
   { name: 'ЦЕЛИ', sub: 'goals ahead', pct: 70, unit: 'целей', base: 12 },
 ];
 
-const up = (s: unknown): string => String(s == null ? '' : s).toUpperCase();
-const txt = (s: unknown): string => String(s == null ? '' : s);
+const up = (s: unknown): string => toUpper(toString(s));
+const txt = (s: unknown): string => toString(s);
 const attrEsc = (s: unknown): string => txt(s).replace(/"/g, '&quot;');
 
 // Системный промт для извлечения данных человека в строгий JSON.
@@ -80,7 +81,7 @@ export class PassportService {
     const skills = (Array.isArray(d.skills) && d.skills.length ? d.skills : DEFAULT_SKILLS).slice(0, 5);
     const SKILLS = skills
       .map((s: any) => {
-        const p = Math.max(1, Math.min(100, parseInt(s.pct, 10) || 80));
+        const p = clamp(parseInt(s.pct, 10) || 80, 1, 100);
         return `        <div class="skill"><div class="top"><span>${up(s.name)}</span><b>${p}%</b></div><div class="bar"><i data-w="${p}"></i></div></div>`;
       })
       .join('\n');
@@ -109,7 +110,7 @@ export class PassportService {
     const modules = (Array.isArray(d.modules) && d.modules.length ? d.modules : DEFAULT_MODULES).slice(0, 5);
     const MODULES = modules
       .map((m: any) => {
-        const pct = Math.max(1, Math.min(100, parseInt(m.pct, 10) || 80));
+        const pct = clamp(parseInt(m.pct, 10) || 80, 1, 100);
         const unit = txt(m.unit || 'units');
         const base = parseInt(m.base, 10) || 100;
         return `      <div class="panel module reveal glitch" data-prog="${pct}" data-tele="${attrEsc(unit)}" data-base="${base}"><span class="br-tr"></span><span class="br-bl"></span><div class="ring-prog"><svg width="104" height="104"></svg><div class="val">0%</div></div><h3>${up(m.name)}</h3><p>${txt(m.sub || '')}</p><div class="telemetry">◉ 0 ${txt(unit)}</div></div>`;
@@ -132,7 +133,7 @@ export class PassportService {
       travel: '<span class="y">// VISITED NODES</span>\n' + (travel.length ? travel.map((c: any) => '  ◉ ' + c).join('\n') : '  ◉ —'),
       projects: '<span class="c">// SUBSYSTEMS</span>\n' + modules.map((m: any) => '  ◉ ' + up(m.name)).join('\n'),
       contact: '<span class="c">// COMMS</span>\n' + (socLines.length ? socLines.join('\n') : '  —'),
-      whoami: '<span class="g">' + name.toLowerCase() + (role ? ' — ' + role : '') + ' // ROOT</span>',
+      whoami: '<span class="g">' + toLower(name) + (role ? ' — ' + role : '') + ' // ROOT</span>',
     };
 
     const JARVIS = (
@@ -179,7 +180,7 @@ export class PassportService {
     if (!timeline.length) html = html.replace(/<!-- TIMELINE -->[\s\S]*?<\/section>/, '');
 
     const left = html.match(/\{\{[A-Z_]+\}\}/g);
-    if (left) throw new Error('Незаполненные токены: ' + [...new Set(left)].join(', '));
+    if (left) throw new Error('Незаполненные токены: ' + uniq(left).join(', '));
     return html;
   }
 

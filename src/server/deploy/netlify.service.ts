@@ -1,6 +1,7 @@
 // Публикация сайта на Netlify (без zip, через digest-деплой).
 import path from 'path';
 import crypto from 'crypto';
+import { uniq } from 'lodash';
 import { StorageService } from '../common/storage.service';
 
 const API = 'https://api.netlify.com/api/v1';
@@ -24,7 +25,7 @@ export class NetlifyService {
 
     // 2. Собираем файлы: index.html + загруженные фото, на которые ссылается сайт
     const files: Record<string, Buffer> = { '/index.html': Buffer.from(html, 'utf8') };
-    const refs = [...new Set(html.match(/\/uploads\/[A-Za-z0-9._-]+/g) || [])];
+    const refs = uniq(html.match(/\/uploads\/[A-Za-z0-9._-]+/g) || []);
     for (const ref of refs) {
       const f = path.join(this.storage.uploadsDir, path.basename(ref));
       if (this.storage.exists(f)) files[ref] = this.storage.readBuffer(f);

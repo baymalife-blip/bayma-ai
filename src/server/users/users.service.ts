@@ -1,5 +1,6 @@
 // Доступ к пользователям + хеширование паролей (scrypt).
 import crypto from 'crypto';
+import { find } from 'lodash';
 import { StorageService } from '../common/storage.service';
 import type { User, UsersMap } from '../common/types';
 
@@ -20,11 +21,11 @@ export class UsersService {
 
   findByToken(token: string): User | null {
     if (!token) return null;
-    return Object.values(this.load()).find((u) => u.token === token) || null;
+    return find(this.load(), (u) => u.token === token) || null;
   }
 
   findByLogin(login: string): User | null {
     const norm = String(login || '').trim().toLowerCase();
-    return Object.values(this.load()).find((u) => u.login === norm) || null;
+    return find(this.load(), (u) => u.login === norm) || null;
   }
 }
